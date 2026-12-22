@@ -12,13 +12,13 @@ from typing import Any
 import numpy
 from numpy.typing import NDArray
 
+## personal (remote)
+from jormi.ww_fields.uniform_grid.fields_3d import field_models
+from jormi.ww_validation import validate_types
+
 ## local
 from loki import binned_sum_types, kernel_types, separation_bin_types
 from loki.uniform_grid import draw_point_sets, point_set_types
-
-## personal (local)
-from jormi.ww_fields.uniform_grid.fields_3d import field_models
-from jormi.ww_validation import validate_types
 
 ##
 ## === CONSTANTS

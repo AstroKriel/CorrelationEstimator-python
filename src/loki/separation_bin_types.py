@@ -12,7 +12,7 @@ from typing import Any
 import numpy
 from numpy.typing import NDArray
 
-## personal (local)
+## personal (remote)
 from jormi.ww_validation import validate_arrays, validate_types
 
 ##

@@ -13,7 +13,7 @@ from typing import Any
 import numpy
 from numpy.typing import NDArray
 
-## personal (local)
+## personal (remote)
 from jormi.ww_fields.uniform_grid.fields_3d import domain_models, field_models
 from jormi.ww_validation import validate_arrays
 

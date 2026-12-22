@@ -4,10 +4,9 @@
 
 ## Getting set up
 
-`loki` is developed as a submodule of [sindri](https://github.com/AstroKriel/PythonRoutines), and expects `jormi` to sit next to it in `submodules/`:
-
 ```bash
-cd Asgard/sindri/submodules/loki
+git clone git@github.com:AstroKriel/CorrelationSampler-python.git loki  # clone and rename
+cd loki
 uv sync
 ```
 

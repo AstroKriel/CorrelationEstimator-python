@@ -14,11 +14,10 @@ dependencies = [
     "numpy>=2.3.2",
 ]
 
-## jormi is editable while loki is young; pin it to a git commit once loki settles
-## huginn is pinned to the commit that jormi uses
+## neither is on PyPI, so both are installed from git; huginn is pinned to the commit that jormi uses
 [tool.uv.sources]
 huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "03b5b1a4bbee4771d985cd5d5de55309b5e18615" }
-jormi = { path = "../jormi", editable = true }
+jormi = { git = "https://github.com/AstroKriel/PythonHelpers.git", rev = "784f7863abda0f1ed1c909b080057256439e7dfd" }
 
 ##
 ## === BUILD SYSTEM

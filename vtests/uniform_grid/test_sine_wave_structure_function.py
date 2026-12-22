@@ -15,15 +15,13 @@ from numpy.typing import NDArray
 
 ## personal (remote)
 from huginn import manage_log
+from jormi.ww_fields.uniform_grid.fields_3d import domain_models, field_models
+from jormi.ww_plots import manage_figure, style_figure
+from jormi.ww_types import bounds_types
 
 ## local
 from loki import kernel_types, separation_bin_types
 from loki.uniform_grid import compute_statistics
-
-## personal (local)
-from jormi.ww_fields.uniform_grid.fields_3d import domain_models, field_models
-from jormi.ww_plots import manage_figure, style_figure
-from jormi.ww_types import bounds_types
 
 ##
 ## === HELPER FUNCTIONS
