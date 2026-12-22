@@ -104,9 +104,35 @@ At high orders, or with few pairs, a handful of extreme pairs can hold most of t
 ## Running the tests
 
 ```bash
-uv run pytest
-uv run vtests/run_all.py
+uv run pytest  # about 10 seconds
+uv run vtests/run_all.py  # about 40 seconds; each script saves a figure next to itself
 ```
+
+## Checking that it works
+
+The tests compare `loki` with answers that are known exactly:
+
+| What is checked | Compared with | Where |
+|---|---|---|
+| Every separation in a bin is equally likely to be drawn | a list of every separation on the grid | `utests/uniform_grid/test_draw_point_sets.py` |
+| Every kernel, at orders between 1 and 3 | the average over every pair of cells on a small grid | `utests/uniform_grid/test_compute_statistics.py` |
+| Error bars | the scatter between seeds | `utests/uniform_grid/test_compute_statistics.py` |
+| Second order, at every separation | an FFT, which averages over every pair | `vtests/uniform_grid/test_fft_reference.py` |
+| Orders up to 6 | the moments of a Gaussian field | `vtests/uniform_grid/test_gaussian_field_moments.py` |
+| Total, longitudinal and transverse parts, and errors that fall with more pairs | sine waves | the other two scripts in `vtests/uniform_grid/` |
+
+The most convincing check is on your own field. Save it as an array of shape `(3, N, N, N)` from a periodic cube, and compare it with the FFT:
+
+```bash
+uv run vtests/uniform_grid/test_fft_reference.py --varray-path <your-field>.npy
+```
+
+This saves `fft_reference.png` in the folder that you run it from. Then change `seed` and `num_pairs_per_bin` in your own script; the values should move by about their error bars.
+
+What the tests do not cover:
+
+- **High orders on intermittent fields:** the kernels are exact, but a few extreme pairs can hold most of the average. Compare several seeds, and take the warning seriously.
+- **Boxes that are not cubes:** drawing the pairs is tested on them, the statistics are not.
 
 ## License
 
