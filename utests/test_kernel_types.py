@@ -127,6 +127,32 @@ class TestLongitudinalStructureFunction_Evaluation(unittest.TestCase):
         self.assertAlmostEqual(kernel_value, swapped_kernel_value)
 
 
+class TestAutocorrelation_Evaluation(unittest.TestCase):
+
+    def test_scalar_values_are_multiplied_and_keep_their_sign(
+        self,
+    ):
+        autocorrelation = kernel_types.Autocorrelation()
+        kernel_values = autocorrelation.evaluate(
+            point_values=numpy.array([[2.0, -1.0], [-3.0, -4.0]]),
+            separations=numpy.ones((1, 3, 2)),
+        )
+        numpy.testing.assert_allclose(kernel_values, [-6.0, 4.0])
+
+    def test_vector_values_give_their_dot_product(
+        self,
+    ):
+        point_values = numpy.zeros((2, 3, 1))
+        point_values[0, :, 0] = [1.0, 2.0, 3.0]
+        point_values[1, :, 0] = [4.0, -5.0, 1.0]
+        autocorrelation = kernel_types.Autocorrelation()
+        kernel_values = autocorrelation.evaluate(
+            point_values=point_values,
+            separations=numpy.ones((1, 3, 1)),
+        )
+        numpy.testing.assert_allclose(kernel_values, [-3.0])
+
+
 class TestStructureFunction_Validation(unittest.TestCase):
 
     def test_rejects_an_order_that_is_not_positive(
