@@ -12,7 +12,7 @@
 
 A two-point statistic measures how the values of a field at two coordinates are related, as a function of the distance between them, and \loki estimates it from a random sample of pairs instead of from every pair.
 
-You need vectors, averages, and integrals to follow the derivations, but no background in turbulence. \Cref{table:symbols} lists every symbol next to its name in the code, and \cref{sec:exercises} shows how to remake \cref{fig:known-fields} yourself.
+This is a complete introduction to \loki for someone who already works with turbulence. \Cref{sec:problem,sec:kernels,sec:second-order,sec:vectors,sec:orders} derive what each statistic measures, and much of this may be familiar; the results to take from them are \cref{eqn:second-order:relation,eqn:vectors:sum,eqn:relations:solenoidal,eqn:orders:gaussian}. \Cref{sec:sampling} derives the error of a sample. The discussion is in \cref{sec:design,sec:limits,sec:scope}: why \loki is built the way it is and what each choice costs, where it breaks down, and what the result can and cannot tell you. \Cref{table:symbols} lists every symbol next to its name in the code, and \cref{sec:exercises} shows how to remake both figures yourself.
 
 Throughout, we write vectors in bold, so that $\mVector{r}$ is a vector, $r$ is its magnitude, and $\mVectorUnit{r}$ is its direction. Square brackets hold what a function or operator acts on, as in $\sin[k r]$, and round brackets only group terms. A numbered subscript is the component along that axis ($x_0$, $x_1$, or $x_2$), a repeated index is never summed, and the subscript on an average, $\mAve{\cdot}$, says what is averaged over.
 
@@ -30,7 +30,32 @@ Suppose you have a snapshot of a turbulent flow, and want to know how strongly t
 \end{align}
 For $N = 512$ this is $9 \times 10^{15}$ pairs, which would take almost $300$ years at a million pairs per second; doubling $N$ then makes it $64$ times worse.
 
-At second order, there is a shortcut through the Fourier transform, but it does not carry over to a general order, nor to data that is not on a periodic grid. To overcome this, \loki draws a random sample of pairs. \Cref{sec:sampling} shows that the error of the result then depends on the number of pairs drawn and on the field, but not directly on $N$. Before that, \cref{sec:kernels,sec:second-order,sec:vectors,sec:orders} work through what is being averaged, and what it tells you.
+There is an exact shortcut for some statistics. On a periodic grid, a fast Fourier transform (FFT) gives the average of a product of two fields at every separation at once, and so it gives every statistic that can be expanded into such products. At second order, this is \cref{eqn:second-order:relation}. At fourth order, writing $\varphi$ and $\varphi'$ for the values at the two coordinates, it is
+\begin{align}
+    S_4[r]
+        = 2 \aveAll{\varphi^4}
+            - 8 \aveAll{\varphi^3 \, \varphi'}
+            + 6 \aveAll{\varphi^2 \, \varphi'^2}
+        , \label{eqn:problem:fourth-order}
+\end{align}
+and similar expansions exist for every even order. At small $r$ the terms nearly cancel, however, and the number of transforms grows with the order, in particular for the parts of a vector field. An absolute value at an odd order, or at an order that is not an integer, has no such expansion.
+
+A random sample trades exactness for generality: any function of the two values works, at the price of a statistical error. \Cref{table:methods} compares the three routes. It follows that if you only need second-order statistics on a periodic grid, then an FFT is the better tool, since it has no sampling error; \loki is worth using when you want other orders, several statistics from the same pairs, or an independent check. Sampling also carries over to data without a grid, where an FFT does not, although \loki does not support this yet.
+
+\begin{table}[h]
+    \centering
+    \caption{Three ways to measure a two-point statistic on a periodic grid.}
+    \label{table:methods}
+    \begin{tabular}{l l l l}
+        \toprule
+        Route & Statistics & Error & Work \\
+        \midrule
+        every pair & any & none & $\propto N^6$ \\
+        FFT & sums of products of the two values & round-off & $\propto N^3 \ln[N]$ per product \\
+        sample of pairs & any & $\propto \npairs^{-1/2}$ & $\propto \npairs$, for any $N$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
 %%%%%%%%%%%%%%%%%%% KERNELS %%%%%%%%%%%%%%%%%%%
 
@@ -437,7 +462,7 @@ For a structure function of order $m$, $K^2$ is the kernel of order $2m$. The er
     \end{tabular}
 \end{table}
 
-\Cref{table:num-pairs} should be read as a lower limit for turbulence, where large differences are more common than in a Gaussian field and $\aveBin{K^2} / \aveBin{K}^2$ is larger. When a few extreme pairs hold most of $\avePairs{K^2}$, \cref{eqn:sampling:standard-error} depends on whether those pairs happened to be drawn, and the error bar itself cannot be trusted. \loki warns you when a single pair holds more than $10\,\%$ of the variance in a bin. If you see this warning, draw more pairs, or compare several seeds.
+\Cref{table:num-pairs} should be read as a lower limit for turbulence, where large differences are more common than in a Gaussian field and $\aveBin{K^2} / \aveBin{K}^2$ is larger. When a few extreme pairs hold most of $\avePairs{K^2}$, \cref{eqn:sampling:standard-error} depends on whether those pairs happened to be drawn, and the error bar itself cannot be trusted. \loki warns you when a single pair holds more than $10\,\%$ of the variance in a bin. If you see this warning, draw more pairs, or compare several seeds; \cref{sec:limits:tails} shows what this looks like on a real snapshot.
 
 \subsection{Choosing between the structure function and the autocorrelation}
 \label{sec:sampling:choice}
@@ -489,25 +514,220 @@ so \loki draws $r^3$ uniformly, takes the cube root, and picks a random directio
 Two consequences are worth remembering:
 \begin{itemize}
     \item A bin holds a range of separations, and more of them near its upper edge. Plot against \texttt{mean\_separations}, and not against the centre of the bin.
-    \item At separations of a few cells, only a handful of directions exist. At exactly one cell there are six, all along the axes. For a solenoidal wave along $x_0$ this gives $S_{\tL,2} = 0$, where \cref{eqn:vector-wave:longitudinal} gives $S_2 / 5$. Drawing more pairs does not help, since this is what the exact average over the grid gives as well. Read the longitudinal and transverse parts with care below about five cells.
+    \item At separations of a few cells, only a handful of directions exist. At exactly one cell there are six, all along the axes. For a solenoidal wave along $x_0$ this gives $S_{\tL,2} = 0$, where \cref{eqn:vector-wave:longitudinal} gives $S_2 / 5$. Drawing more pairs does not help, since this is what the exact average over the grid gives as well. \Cref{sec:limits:grid} shows how large this effect is in practice.
 \end{itemize}
 The largest separation is $L/2$, where $L$ is the shortest side of the box. Beyond this, the periodic copy of a coordinate on the other side can be closer than the coordinate itself.
+
+%%%%%%%%%%%%%%%%%%% DESIGN %%%%%%%%%%%%%%%%%%%
+
+\section{Why it is built this way}
+\label{sec:design}
+
+Each choice in \loki buys something and costs something. Here we go through the ones that affect how you should read a result. \Cref{table:code} shows where each part lives in the code.
+
+\begin{table}[h]
+    \centering
+    \caption{The parts of \loki, in the order that a measurement uses them. Paths are relative to \texttt{src/loki/}.}
+    \label{table:code}
+    \begin{tabular}{l l l}
+        \toprule
+        Part & Job & File \\
+        \midrule
+        bins & edges in $r$, evenly spaced in $\ln[r]$ & \texttt{separation\_bin\_types.py} \\
+        sampler & draws pairs of cells for each bin & \texttt{uniform\_grid/draw\_point\_sets.py} \\
+        kernel & turns each pair into one value & \texttt{kernel\_types.py} \\
+        sums & count, sum, sum of squares, and extremes & \texttt{binned\_sum\_types.py} \\
+        entry point & runs the batches, and warns & \texttt{uniform\_grid/compute\_statistics.py} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{The sampler never sees the field}
+\label{sec:design:sampler}
+
+The sampler only knows the grid, and the kernel only knows the two values and $\mVector{r}$. This is why everything in \cref{sec:sampling} holds for every kernel, and why a new statistic only needs one new function, \texttt{evaluate}. It also keeps the estimate unbiased, since the choice of pairs cannot depend on the values.
+
+The cost is efficiency. At high orders, most of the average comes from rare pairs, and a sampler that looked for them would need fewer draws; such a sampler has to reweight every pair by how much it was favoured, and an error in these weights biases the result without any sign of it. \loki instead draws blindly, and warns you when a few pairs matter too much.
+
+\subsection{The same number of pairs in every bin}
+\label{sec:design:bins}
+
+If we drew both cells of every pair uniformly from the grid, almost all pairs would be far apart. With $N = 512$ and $12$ bins between $1$ and $256$ cells, the last bin would receive $39\,\%$ of the pairs, whereas the first holds only $18$ of the $N^3$ separations; a million draws would put $0.1$ pairs in it on average. \loki therefore fills each bin separately. The relative error is then set by \cref{eqn:sampling:relative} alone, and for a Gaussian field it is the same at every separation.
+
+It follows that the number of pairs in a bin says nothing about how common its separations are. If you merge two bins afterwards, weight them by the number of separations that each holds on the grid, which is close to proportional to their volume, and not by \texttt{num\_pairs}.
+
+Bins that are evenly spaced in $\ln[r]$ suit power laws, but each one averages over a range of $r$. Let the edges of a bin be $r_\mathrm{min}$ and $q \, r_\mathrm{min}$. If $S_m[r] \propto r^\zeta$ within it, then with $p[r] \propto r^2$ the average over the bin is
+\begin{align}
+    \frac{\int S_m[r] \, r^2 \, \mdd{r}}{\int r^2 \, \mdd{r}}
+        \propto r_\mathrm{min}^\zeta \, \frac{3}{3 + \zeta} \, \frac{q^{3 + \zeta} - 1}{q^3 - 1}
+        . \label{eqn:design:bin-average}
+\end{align}
+The factor after $r_\mathrm{min}^\zeta$ is the same for every bin, so a slope measured across bins is not affected. The amplitude is; relative to $S_m$ at the mean separation, with $q = 1.6$, it is $0.2\,\%$ too low for $\zeta = 2/3$, $1.5\,\%$ too high for $\zeta = 2$, and $9\,\%$ too high for $\zeta = 4$. This matters for high orders on scales where the field is smooth. Narrower bins reduce it, until near the grid scale they become too narrow to hold any separation, and \loki refuses them.
+
+\subsection{Independent pairs}
+\label{sec:design:independent}
+
+You could reuse each base cell for many separations, or step through the grid in a regular pattern, and get more pairs for less work. Such pairs share values, so their variances no longer add, and \cref{eqn:sampling:variance} would underestimate the error. \loki draws every pair independently, so that the error bar can be trusted without knowing anything about how the field is correlated. The errors of different bins are also independent of one another, which is what a least-squares fit to $S_m[r]$ assumes.
+
+There are two costs. Reading cells in random order is slower than reading them in sequence, and needs the whole field in memory. And because pairs are drawn with replacement, the error does not reach zero once $\npairs$ exceeds the number of pairs that exist; on a very small grid, summing over every pair is both exact and faster.
+
+In practice the cost is small. On a $576^3$ snapshot, $10^6$ pairs in each of $12$ bins took about $5$ seconds, and the peak memory was close to the size of the field.
+
+\subsection{Kernels that share their pairs}
+\label{sec:design:shared}
+
+Several kernels can be evaluated on the same pairs, with \texttt{compute\_binned\_statistics}. This saves time, and it is also why \cref{eqn:vectors:sum} holds to round-off. The errors of the statistics are then correlated, so you cannot add them in quadrature when you combine two of them. Take the ratio $S_4 / S_2^2$ of a Gaussian field. To leading order in the errors, the relative variance of the ratio is
+\begin{align}
+    \sigma\sbrac{\ln\sbrac{\frac{S_4}{S_2^2}}}^2
+        &= \frac{1}{\npairs} \rbrac{
+            \frac{\sigma\sbrac{\delta\varphi^4}^2}{S_4^2}
+            + 4 \, \frac{\sigma\sbrac{\delta\varphi^2}^2}{S_2^2}
+            - 4 \, \rbrac{\frac{S_6}{S_4 \, S_2} - 1}
+        } \notag \\
+        &= \frac{1}{\npairs} \rbrac{\frac{32}{3} + 8 - 16}
+        = \frac{8}{3 \, \npairs}
+        , \label{eqn:design:shared}
+\end{align}
+where the last term is the covariance of the two, and the numbers follow from \cref{eqn:orders:gaussian}. Leaving it out would give $56 / (3 \npairs)$, which makes the error bar $2.6$ times too large. The sign of the effect depends on the combination, so to get an error bar on a ratio, or on any other combination, repeat the measurement with several seeds and take the scatter between them.
+
+\subsection{Running sums, and nothing else}
+\label{sec:design:sums}
+
+\loki keeps five numbers per bin for each kernel, and discards the pairs. Batches then merge by addition, and memory does not grow with $\npairs$. The cost is that anything which needs the full set of values is out of reach: medians, $p[\delta\varphi]$, or resampling the pairs to get an error bar. The extremes are kept because the value furthest from the mean is always one of them, and this is all that the warning in \cref{sec:sampling:num-pairs} needs.
+
+%%%%%%%%%%%%%%%%%%% LIMITS %%%%%%%%%%%%%%%%%%%
+
+\section{Where it breaks down}
+\label{sec:limits}
+
+The error bar answers one question: how far is this estimate from the average over every pair in this one field? The four cases below are where that is the wrong question, or where the answer cannot be trusted.
+
+\subsection{Near the grid scale}
+\label{sec:limits:grid}
+
+For a few cells, only a handful of directions exist (\cref{sec:sampling:separations}). On a $576^3$ snapshot of Mach $10$ turbulence with $10^6$ pairs per bin, compared with the exact average over every direction, $S_{\tL,2}$ of the velocity is off by $-9.2\,\%$ at $1.3$ cells, $+5.3\,\%$ at $2.2$, $-3.2\,\%$ at $3.4$, and $-0.4\,\%$ at $5.5$. The first of these is $22$ standard errors. The total $S_2$ agrees within one standard error in the same bins, since it uses all of $\delta\mVector{\psi}$, whatever its direction relative to $\mVectorUnit{r}$. More pairs only make the error bar smaller around the wrong value.
+
+There is also a limit that has nothing to do with \loki. Numerical dissipation smooths a simulated field over several cells, so on these scales the statistic describes the scheme as much as the flow.
+
+\subsection{Rare, extreme pairs}
+\label{sec:limits:tails}
+
+The error bar is estimated from the same pairs as the average, and for order $m$ it depends on the moment at order $2m$. If a few pairs hold most of that moment, then a sample that misses them gives an average that is too low together with an error bar that is too small, and nothing in the numbers themselves shows it. The estimate is still unbiased, but only because a few samples are far too high while most are too low.
+
+\Cref{table:tails} shows this on the same Mach $10$ snapshot. If the error bars are right, then the scatter between seeds divided by the error bar should be close to one; for $20$ seeds and normally distributed values, it lies between $0.68$ and $1.31$ in $95\,\%$ of cases. Second order passes everywhere. At sixth order, the smallest bin has an error bar that is too small by a factor of two on average, and that differs by a factor of $38$ between seeds.
+
+\begin{table}[h]
+    \centering
+    \caption{Can the error bar be trusted? $S_m[r]$ of the velocity in a $576^3$ snapshot of Mach $10$ turbulence, with $10^5$ pairs per bin and $20$ seeds. For each order: the scatter between seeds over the mean error bar (ratio), the largest error bar over the smallest (spread), and the percentage of seeds in which \loki warns (flag).}
+    \label{table:tails}
+    \begin{tabular}{r rrr rrr rrr}
+        \toprule
+        & \multicolumn{3}{c}{$m = 2$} & \multicolumn{3}{c}{$m = 4$} & \multicolumn{3}{c}{$m = 6$} \\
+        $r$ [cells] & ratio & spread & flag & ratio & spread & flag & ratio & spread & flag \\
+        \midrule
+        $1.3$ & $1.04$ & $1.2$ & $5$ & $1.18$ & $6.1$ & $100$ & $2.05$ & $38.2$ & $100$ \\
+        $3.4$ & $1.06$ & $1.1$ & $0$ & $1.10$ & $1.5$ & $70$ & $0.98$ & $2.6$ & $95$ \\
+        $8.9$ & $1.09$ & $1.1$ & $0$ & $1.21$ & $1.5$ & $15$ & $1.54$ & $2.6$ & $95$ \\
+        $14$ & $0.68$ & $1.0$ & $0$ & $0.85$ & $1.2$ & $15$ & $0.95$ & $2.3$ & $80$ \\
+        $36$ & $1.13$ & $1.0$ & $0$ & $1.12$ & $1.1$ & $0$ & $1.07$ & $1.3$ & $35$ \\
+        $148$ & $0.92$ & $1.0$ & $0$ & $1.05$ & $1.1$ & $0$ & $1.15$ & $1.1$ & $0$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The warning is cautious by design. It marks several bins whose ratio is close to one, since a flag that waited for an extreme pair to be drawn would stay silent when it matters most. Read it as a request to check the bin with other seeds, and not as proof that the bin is wrong.
+
+\subsection{One snapshot is not the flow}
+\label{sec:limits:snapshots}
+
+The error bar shrinks as $\npairs^{-1/2}$ for as long as you keep drawing, but the statistic of one snapshot differs from that of the next, and no number of pairs changes this. The difference is largest at large $r$, where the box only holds a few independent structures.
+
+\Cref{fig:blind-spots}(i) separates the two for $32$ Gaussian random fields that share a $k^{-5/3}$ spectrum. The sampling error is $\sqrt{2 / \npairs}$ at every separation, as in \cref{eqn:noise:structure-function}. The scatter between fields instead grows from below $1\,\%$ at the smallest separations to $14\,\%$ at the largest. At $r = 0.4 L$, $10^4$ pairs already have an error ten times smaller than this scatter, and going to $10^6$ pairs would add nothing to what you know about the flow.
+
+An immediate consequence is that pairs are cheap and snapshots are not. Once the error bar is well below the scatter between snapshots, spend the effort on more snapshots, separated by at least a correlation time. For a statement about the flow, the error bar to quote is then the scatter between them, divided by the square root of the number of independent snapshots. Unlike the sampling errors, it is correlated between bins, since one large structure changes $S_m[r]$ over a wide range of $r$; a fit across bins should account for this, for example by fitting each snapshot separately.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{figures/blind-spots.pdf}
+    \caption{Three things that a measurement does not show on its own, on $128^3$ grids. (i) The error bar on $S_2[r]$ for one Gaussian random field, relative to its value, against the scatter between $32$ fields that share a $k^{-5/3}$ spectrum, each measured with $10^5$ pairs per bin. (ii) The ratio $S_4 / S_2^2$ of a field with rare, strong peaks, and of the same field after its phases are scrambled, with the Gaussian value of $3$ (line). The two fields have the same spectrum, and so the same $S_2[r]$. (iii) A field with structures that are elongated along $x_2$, with $S_2[r]$ over every pair separated along $x_2$ (dashed) and along $x_0$ (solid), and the average over directions that \loki returns.}
+    \label{fig:blind-spots}
+\end{figure}
+
+\subsection{Mistakes in the input}
+\label{sec:limits:input}
+
+Some mistakes give a smooth, plausible curve with small error bars:
+\begin{itemize}
+    \item \textbf{The mean was not subtracted.} $S_m$ is unaffected, but $R[r]$ is offset and noisier (\cref{sec:second-order:relation,sec:sampling:choice}).
+    \item \textbf{The components are in the wrong order.} The total $S_2$ is unaffected, but the longitudinal and transverse parts are wrong. For a magnetic field, \cref{eqn:relations:solenoidal} catches this.
+    \item \textbf{The data is not periodic.} \loki asks you to declare the domain periodic, but cannot tell whether the field is. Pairs that cross a face then compare unrelated values. A sub-volume cut out of a periodic box has this problem.
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%% SCOPE %%%%%%%%%%%%%%%%%%%
+
+\section{What it can and cannot tell you}
+\label{sec:scope}
+
+Even with every pair and every snapshot, a two-point statistic keeps only part of the information in a field.
+
+\subsection{Second order is the spectrum, seen differently}
+\label{sec:scope:spectrum}
+
+By \cref{eqn:spectrum:structure-function}, $S_2[r]$ follows from $\mSpectrum[k]$, so the two can never disagree about the physics. $S_2[r]$ is not a cleaner version of the spectrum either: at each $r$ it mixes the power in structures smaller than $r$ with the gradients of larger ones, so features in $\mSpectrum[k]$, such as a break, appear smeared out over a range of $r$. What it offers instead is a quantity in real space, which splits naturally into longitudinal and transverse parts, and which extends to data without a grid.
+
+It also saturates. For a spectrum steeper than $k^{-3}$, $S_2[r] \propto r^2$ for any slope (\cref{sec:second-order:spectrum}), so a measured slope of $2$ tells you that the field is smooth on that scale, and nothing more about its spectrum.
+
+\subsection{What the other orders add}
+\label{sec:scope:phases}
+
+The spectrum holds the amplitude of each wave, and not how the phases of different waves line up. Shocks, sheets, and filaments are made by this alignment. \Cref{fig:blind-spots}(ii) shows a field with rare, strong peaks before and after its phases are replaced by random ones; $S_2[r]$ is the same, whereas $S_4 / S_2^2$ goes from between $25$ and $84$ to the Gaussian value of $3$.
+
+The higher orders therefore tell you that strong differences are more common than in a Gaussian field, and on which scales. They do not by themselves tell you what makes them. Sheets and filaments can give the same $S_m[r]$, and telling them apart needs either more points or a look at the field.
+
+\subsection{Direction and anisotropy}
+\label{sec:scope:anisotropy}
+
+\Cref{fig:blind-spots}(iii) shows a field whose structures are elongated along $x_2$. $S_2[r]$ is between about four and eight times larger across them than along them, while \loki returns a single curve between the two, close to the one across, since most directions are nearly perpendicular to any given axis. This is the correct average over directions, but nothing in it shows that the field is anisotropic. This matters most for a flow with a strong background magnetic field.
+
+The longitudinal and transverse parts do not help here, since both refer to $\mVectorUnit{r}$ and not to a direction in the box.
+
+\subsection{Compressive and solenoidal parts}
+\label{sec:scope:compressive}
+
+\Cref{eqn:relations:solenoidal} is a test, and not a decomposition. If a velocity field departs from it, then part of the flow is compressive; the size of the departure at a given $r$ does not directly give the compressive fraction of the energy, since both parts contribute to $S_{\tL,2}$ and $S_{\tT,2}$ at every separation. If you need the fraction, project the field in Fourier space.
+
+\subsection{Several fields at once}
+\label{sec:scope:fields}
+
+\loki compares a field with itself. It does not yet correlate two fields, such as $\mVector{v}$ with $\mVector{b}$. A statistic that can be written as one field is already possible, because you can build that field first: passing $\rho^{1/3} \mVector{v}$ gives a density-weighted structure function without any change to \loki.
+
+\subsection{Choices that are still open}
+\label{sec:scope:open}
+
+Three extensions are planned or under discussion, and each has a choice in it that is worth thinking about as you use \loki:
+\begin{itemize}
+    \item \textbf{Separations relative to a magnetic field.} A constant background field only changes how pairs are sorted into bins. A local field is harder, because it has to be defined: the mean of $\mVector{b}$ at the two coordinates is simple, but includes fluctuations on scales smaller than $r$, whereas an average over a region that grows with $r$ is closer to what an eddy of that size responds to, and costs much more. Few pairs help in either case, since only $1.5\,\%$ lie within $10$ degrees of a given axis.
+    \item \textbf{Data without a grid.} Kernels, sums, and error bars carry over, but the average becomes one over the region that pairs are drawn from. Large separations then describe the shape of the region as much as the gas, and cells of different sizes put a different lower limit on $r$ in each place.
+    \item \textbf{More than two points.} The combination $\varphi[\mVector{x} + \mVector{r}] - 2 \varphi[\mVector{x}] + \varphi[\mVector{x} - \mVector{r}]$ removes a uniform gradient, and so it can measure spectra up to $k^{-5}$ before it saturates. The cost is one more value per draw, and a statistic that is harder to compare with the literature.
+\end{itemize}
 
 %%%%%%%%%%%%%%%%%%% EXERCISES %%%%%%%%%%%%%%%%%%%
 
 \section{Try breaking something}
 \label{sec:exercises}
 
-Run the script from the root of the repository. It prints the measured values, and remakes \cref{fig:known-fields}:
+Two scripts print the measured values and remake the figures. The first takes a few seconds and makes \cref{fig:known-fields}; the second takes a minute or two and makes \cref{fig:blind-spots}. Run them from the root of the repository:
 \begin{verbatim}
 uv run tutorial/measure_known_fields.py
+uv run tutorial/measure_blind_spots.py
 \end{verbatim}
-Each exercise changes one line at the top of \texttt{tutorial/measure\_known\_fields.py}. Undo the change after each one, and check that the figure returns to \cref{fig:known-fields}.
+Each exercise changes one line at the top of a script: the first three in \texttt{measure\_known\_fields.py}, and the last in \texttt{measure\_blind\_spots.py}. Undo the change after each one, and check that the figure returns to the one shown here.
 
 \begin{enumerate}
     \item \textbf{Add a background.} Set \texttt{SCALAR\_BACKGROUND = 1.0}. You should see $S_2$ of the scalar wave stay the same in every digit, and $R$ rise by one, as in \cref{eqn:second-order:background}, to within its error bars. In the smallest bin, the error bar on $R$ also becomes four times larger. In panel (i), the measured $R$ now sits above its dashed line.
     \item \textbf{Turn the solenoidal wave into a compressive one.} Set \texttt{VECTOR\_WAVE\_COMP\_INDEX = 0}, which points $\mVector{a}$ along $\mVector{k}$. You should see that the total does not change at all, while the longitudinal and transverse parts leave their lines in panel (ii). At $r = 0.122$, $S_{\tL,2}$ goes from $0.146$ to $0.381$, and $S_{\tT,2}$ now takes the value $0.146$, as \cref{eqn:vector-wave:compressive-transverse} predicts. This is also what loading the components in the wrong order would look like.
     \item \textbf{Draw fewer pairs.} Set \texttt{NUM\_PAIRS\_PER\_BIN = 1\_000}. You should see every error bar grow by about $\sqrt{100} = 10$, as in \cref{eqn:sampling:variance}, and the points scatter around the lines by about their error bars.
+    \item \textbf{Fill the box with small structures.} Set \texttt{SPECTRUM\_EXPONENT = 0.0}, which moves power from large structures to small ones. You should see the sampling errors in panel (i) of \cref{fig:blind-spots} stay where they are, while the scatter between fields at the largest separation drops from $14\,\%$ to $0.6\,\%$, which is close to the sampling error of the $10^5$ pairs it was measured with. The box now holds many independent structures of every size that matters, so one snapshot is enough for $S_2[r]$.
 \end{enumerate}
 
 %%%%%%%%%%%%%%%%%%% SUMMARY %%%%%%%%%%%%%%%%%%%
@@ -532,7 +752,15 @@ Each exercise changes one line at the top of \texttt{tutorial/measure\_known\_fi
     \end{tabular}
 \end{table}
 
-You can now predict what each kernel returns for a wave, check a solenoidal field against \cref{eqn:relations:solenoidal}, and choose the number of pairs before you start. Three things are left open. The error bars describe one snapshot, and say nothing about how much the statistic varies between snapshots. Every direction is averaged over, so anisotropy, for example relative to a background magnetic field, is hidden. Finally, \loki only works on periodic, uniform 3D grids so far, and only compares two coordinates at a time.
+\Cref{table:questions} matches questions to kernels. A measurement can then follow these steps:
+\begin{enumerate}
+    \item Check that an FFT would not do the job better (\cref{table:methods}).
+    \item Subtract the mean if you want $R[r]$, and for a magnetic field, test \cref{eqn:relations:solenoidal} first.
+    \item Choose $\npairs$ from \cref{table:num-pairs}, and draw several times more for turbulence at orders above two.
+    \item Leave out the separations below about five cells for the longitudinal and transverse parts, and the bins that \loki flags, unless several seeds agree.
+    \item Repeat over independent snapshots, and take the error bar from the scatter between them.
+\end{enumerate}
+You can now predict what each kernel returns for a wave, tell a sampling error from the other kinds, and decide when a result is limited by the pairs, the grid, the snapshot, or the statistic itself.
 
 \begin{table}[h]
     \centering
@@ -560,6 +788,7 @@ You can now predict what each kernel returns for a wave, check a solenoidal fiel
         $\mVector{k}$, $k$, $a$ & wavevector, its magnitude, and the amplitude of a wave & \\
         $z$, $\mu$ & $k r$, and the cosine of the angle between $\mVector{k}$ and $\mVector{r}$ & \\
         $\mSpectrum[k]$, $\alpha$ & power spectrum, and its slope in $\mSpectrum \propto k^{-\alpha}$ & \\
+        $\zeta$, $q$ & slope in $S_m \propto r^\zeta$, and the ratio of the edges of a bin & \\
         $N$, $L$ & number of cells along an axis, and the shortest side of the box & \\
         \bottomrule
     \end{tabular}

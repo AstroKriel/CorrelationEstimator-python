@@ -103,10 +103,11 @@ At high orders, or with few pairs, a handful of extreme pairs can hold most of t
 
 ## Understanding the maths
 
-[`tutorial/two-point-statistics.pdf`](./tutorial/two-point-statistics.pdf) derives what each kernel measures, how the kernels relate to one another, and how many pairs you need, with exercises to run. This remakes its figure:
+[`tutorial/two-point-statistics.pdf`](./tutorial/two-point-statistics.pdf) derives what each kernel measures, how the kernels relate to one another, and how many pairs you need. It then discusses why `loki` is built this way, where it breaks down, and what it can and cannot tell you, with exercises to run. These remake its figures:
 
 ```bash
 uv run tutorial/measure_known_fields.py
+uv run tutorial/measure_blind_spots.py
 ```
 
 ## Running the tests
