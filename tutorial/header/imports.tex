@@ -1,0 +1,30 @@
+%% -------- FONTS
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+
+%% -------- LAYOUT
+\usepackage[top = 2cm, bottom = 2cm, left = 2.2cm, right = 2.2cm]{geometry}
+\setlength{\parindent}{0pt} % no paragraph indent
+\setlength{\parskip}{6pt} % vertical space between paragraphs instead
+
+%% -------- USEFUL PACKAGES
+\usepackage{graphicx} % for: including figure files
+\usepackage[dvipsnames]{xcolor} % for: link and box colours
+\usepackage{array} % for: ragged table columns
+\usepackage{booktabs} % for: table rules
+\usepackage[most]{tcolorbox} % for: identity and aside boxes
+\usepackage{xspace} % for: correct spacing after macros like \loki
+
+%% -------- MATHS PACKAGES
+\usepackage{amsmath} % for: advanced maths commands
+\usepackage{amssymb} % for: extra maths symbols
+\usepackage{bm} % for: bold maths symbols
+
+%% -------- REFERENCING
+\usepackage{hyperref} % loaded before cleveref, which requires it
+\usepackage[nameinlink]{cleveref} % for: referencing equations, figures, and tables
+\hypersetup{
+    colorlinks=true,
+    linkcolor=Blue,
+    urlcolor=Red,
+}

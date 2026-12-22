@@ -1,0 +1,69 @@
+%% === BRACKETS
+\newcommand{\rbrac}[1]{\left( #1 \right)} % round brackets
+\newcommand{\sbrac}[1]{\left[ #1 \right]} % square brackets
+\newcommand{\cbrac}[1]{\left\{ #1 \right\}} % curly brackets
+\newcommand{\nbrac}[1]{\left\| #1 \right\|} % norm brackets
+\newcommand{\mAbs}[1]{\left| #1 \right|} % absolute
+\newcommand{\mAve}[1]{\left\langle #1 \right\rangle} % average
+
+%% === CALCULUS
+\newcommand{\mdd}[1]{\mathrm{d} #1}
+\newcommand{\mddFrac}[2]{\frac{\mdd{#1}}{\mdd{#2}}}
+\newcommand{\mGrad}[1]{\mVector{\nabla} #1} % gradient
+
+%% === VECTORS
+\newcommand{\mUnit}[1]{\widehat{#1}}
+\newcommand{\mVector}[1]{\bm{#1}}
+\newcommand{\mVectorUnit}[1]{\mUnit{\mVector{#1}}} % unit vector
+
+%% === MATH SYMBOLS
+\newcommand{\tL}{\mathrm{L}} % longitudinal
+\newcommand{\tT}{\mathrm{T}} % transverse
+\newcommand{\mVolume}{\mathcal{V}} % volume
+\newcommand{\mSpectrum}{\mathcal{P}} % power spectrum
+\newcommand{\npairs}{N_\mathrm{pairs}}
+\newcommand{\aveAll}[1]{\mAve{#1}_{\mVolume,\,\mVectorUnit{r}}} % over coordinates and directions
+\newcommand{\aveDir}[1]{\mAve{#1}_{\mVectorUnit{r}}} % over directions
+\newcommand{\avePairs}[1]{\mAve{#1}_{\npairs}} % over the drawn pairs
+
+%% === TEXT
+\newcommand{\loki}{\texttt{loki}\xspace}
+
+%% === CALLOUT BOXES
+%% numbered, cross-referenceable via \cref{identity:<name>}: for reusable facts that get cited again later
+\newtcbtheorem{Identity}{Identity}{
+    enhanced,
+    breakable,
+    colback=NavyBlue!3,
+    colframe=NavyBlue,
+    boxrule=0pt,
+    leftrule=3pt,
+    arc=0pt,
+    fonttitle=\bfseries,
+}{identity}
+\crefname{tcb@cnt@Identity}{identity}{identities}
+\Crefname{tcb@cnt@Identity}{Identity}{Identities}
+
+%% unnumbered: for the conversational asides described in the writing-style rules
+\newtcolorbox{Aside}{
+    enhanced,
+    breakable,
+    colback=black!3,
+    colframe=black!40,
+    boxrule=0pt,
+    leftrule=3pt,
+    arc=0pt,
+    title={Aside},
+    fonttitle=\bfseries,
+}
+
+%% === CROSS-REFERENCING
+%% "Fig.", "Eq.", and "Sec." mid-sentence, spelled out at the start of a sentence (\Cref)
+\crefname{figure}{Fig.}{Figs.}
+\Crefname{figure}{Figure}{Figures}
+\crefname{equation}{Eq.}{Eqs.}
+\Crefname{equation}{Equation}{Equations}
+\crefname{section}{Sec.}{Secs.}
+\Crefname{section}{Section}{Sections}
+\crefname{table}{Table}{Tables}
+\Crefname{table}{Table}{Tables}
