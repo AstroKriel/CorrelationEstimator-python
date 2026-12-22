@@ -28,7 +28,7 @@ domain = domain_models.UniformGridDomain_3D(
 )
 sfield_3d = generate_fields.generate_powerlaw_random_3d_sfield(
     uniform_grid_domain_3d=domain,
-    alpha_perp=5 / 3,
+    spectrum_exponent=-5 / 3,
     field_name="q",
     latex_label="q",
 )
