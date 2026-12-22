@@ -96,12 +96,12 @@ def _evaluate_longitudinal(
 def _compute_exact_averages(
     *,
     farray_3d: NDArray[Any],
-    evaluate_differences_fn: Callable[[NDArray[Any], NDArray[Any]], NDArray[Any]],
+    evaluate_pairs_fn: Callable[[NDArray[Any], NDArray[Any], NDArray[Any]], NDArray[Any]],
 ) -> list[float]:
     """
     Average over every pair of cells, one offset at a time.
 
-    `evaluate_differences_fn` takes the differences and the unit vector along the separation.
+    `evaluate_pairs_fn` takes the values at the first and second points, and the unit vector along the separation.
     """
     means_per_bin: list[list[float]] = [[] for _ in range(_BINS.num_bins)]
     offsets = range(-_NUM_CELLS // 2, _NUM_CELLS // 2 + 1)
@@ -114,12 +114,22 @@ def _compute_exact_averages(
                 axis=(-3, -2, -1),
             )
             bin_index = int(numpy.sum(magnitude >= _BINS.bin_edges[1:-1]))
-            values = evaluate_differences_fn(
-                shifted_farray_3d - farray_3d,
+            values = evaluate_pairs_fn(
+                farray_3d,
+                shifted_farray_3d,
                 numpy.array(cell_offset) / magnitude,
             )
             means_per_bin[bin_index].append(float(numpy.mean(values)))
     return [float(numpy.mean(_means)) for _means in means_per_bin]
+
+
+def _get_max_error_in_sigma(
+    *,
+    binned_statistic: compute_statistics.BinnedStatistic,
+    exact_averages: list[float],
+) -> float:
+    normalised_errors = (binned_statistic.values - exact_averages) / binned_statistic.standard_errors
+    return float(numpy.max(numpy.abs(normalised_errors)))
 
 
 ##
@@ -128,15 +138,6 @@ def _compute_exact_averages(
 
 
 class TestComputeBinnedStatistic_StructureFunction(unittest.TestCase):
-
-    def _check_matches_exact_averages(
-        self,
-        *,
-        binned_statistic: compute_statistics.BinnedStatistic,
-        exact_averages: list[float],
-    ) -> None:
-        normalised_errors = (binned_statistic.values - exact_averages) / binned_statistic.standard_errors
-        self.assertLess(numpy.max(numpy.abs(normalised_errors)), 4.0)
 
     def test_scalar_field_matches_average_over_every_pair(
         self,
@@ -151,14 +152,16 @@ class TestComputeBinnedStatistic_StructureFunction(unittest.TestCase):
                     num_pairs_per_bin=200_000,
                     seed=1,
                 )
-                self._check_matches_exact_averages(
+                max_error_in_sigma = _get_max_error_in_sigma(
                     binned_statistic=binned_statistic,
                     exact_averages=_compute_exact_averages(
                         farray_3d=field_models.extract_3d_sarray(sfield_3d),
-                        evaluate_differences_fn=lambda _differences,
-                        _: numpy.abs(_differences)**order,
+                        evaluate_pairs_fn=lambda _values,
+                        _shifted_values,
+                        _: numpy.abs(_shifted_values - _values)**order,
                     ),
                 )
+                self.assertLess(max_error_in_sigma, 4.0)
 
     def test_vector_field_matches_average_over_every_pair(
         self,
@@ -173,14 +176,16 @@ class TestComputeBinnedStatistic_StructureFunction(unittest.TestCase):
                     num_pairs_per_bin=200_000,
                     seed=1,
                 )
-                self._check_matches_exact_averages(
+                max_error_in_sigma = _get_max_error_in_sigma(
                     binned_statistic=binned_statistic,
                     exact_averages=_compute_exact_averages(
                         farray_3d=field_models.extract_3d_varray(vfield_3d),
-                        evaluate_differences_fn=lambda _differences,
-                        _: numpy.linalg.norm(_differences, axis=0)**order,
+                        evaluate_pairs_fn=lambda _values,
+                        _shifted_values,
+                        _: numpy.linalg.norm(_shifted_values - _values, axis=0)**order,
                     ),
                 )
+                self.assertLess(max_error_in_sigma, 4.0)
 
     def test_longitudinal_matches_average_over_every_pair(
         self,
@@ -201,19 +206,21 @@ class TestComputeBinnedStatistic_StructureFunction(unittest.TestCase):
                     num_pairs_per_bin=200_000,
                     seed=1,
                 )
-                self._check_matches_exact_averages(
+                max_error_in_sigma = _get_max_error_in_sigma(
                     binned_statistic=binned_statistic,
                     exact_averages=_compute_exact_averages(
                         farray_3d=field_models.extract_3d_varray(vfield_3d),
-                        evaluate_differences_fn=lambda _differences,
+                        evaluate_pairs_fn=lambda _values,
+                        _shifted_values,
                         _direction: _evaluate_longitudinal(
-                            differences=_differences,
+                            differences=_shifted_values - _values,
                             direction=_direction,
                             order=int(order),
                             keep_sign=keep_sign,
                         ),
                     ),
                 )
+                self.assertLess(max_error_in_sigma, 4.0)
 
     def test_uniform_field_gives_zero(
         self,
@@ -257,6 +264,53 @@ class TestComputeBinnedStatistic_StructureFunction(unittest.TestCase):
             axis=0,
         )
         numpy.testing.assert_allclose(mean_standard_errors, scatter, rtol=0.15)
+
+
+class TestComputeBinnedStatistic_Autocorrelation(unittest.TestCase):
+
+    def test_scalar_field_matches_average_over_every_pair(
+        self,
+    ):
+        sfield_3d = _make_random_sfield()
+        binned_statistic = compute_statistics.compute_binned_statistic(
+            field_3d=sfield_3d,
+            kernel=kernel_types.Autocorrelation(),
+            separation_bins=_BINS,
+            num_pairs_per_bin=200_000,
+            seed=1,
+        )
+        max_error_in_sigma = _get_max_error_in_sigma(
+            binned_statistic=binned_statistic,
+            exact_averages=_compute_exact_averages(
+                farray_3d=field_models.extract_3d_sarray(sfield_3d),
+                evaluate_pairs_fn=lambda _values,
+                _shifted_values,
+                _: _values * _shifted_values,
+            ),
+        )
+        self.assertLess(max_error_in_sigma, 4.0)
+
+    def test_vector_field_matches_average_over_every_pair(
+        self,
+    ):
+        vfield_3d = _make_random_vfield()
+        binned_statistic = compute_statistics.compute_binned_statistic(
+            field_3d=vfield_3d,
+            kernel=kernel_types.Autocorrelation(),
+            separation_bins=_BINS,
+            num_pairs_per_bin=200_000,
+            seed=1,
+        )
+        max_error_in_sigma = _get_max_error_in_sigma(
+            binned_statistic=binned_statistic,
+            exact_averages=_compute_exact_averages(
+                farray_3d=field_models.extract_3d_varray(vfield_3d),
+                evaluate_pairs_fn=lambda _values,
+                _shifted_values,
+                _: numpy.sum(_values * _shifted_values, axis=0),
+            ),
+        )
+        self.assertLess(max_error_in_sigma, 4.0)
 
 
 class TestComputeBinnedStatistics_SharedPairs(unittest.TestCase):

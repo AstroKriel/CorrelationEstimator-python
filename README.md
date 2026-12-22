@@ -1,6 +1,6 @@
 # CorrelationEstimator-python (`loki`; trickster brother of Thor)
 
-`loki` computes correlation statistics of a field by sampling sets of points, so the cost depends on how many sets you draw and not on the resolution of the field. It takes [jormi](https://github.com/AstroKriel/PythonHelpers) fields as input. So far it computes structure functions of scalar and vector fields on periodic 3D uniform grids, from pairs of points; sets of more points will follow. It is the Python pilot for `thor`, the Julia version.
+`loki` computes correlation statistics of a field by sampling sets of points, so the cost depends on how many sets you draw and not on the resolution of the field. It takes [jormi](https://github.com/AstroKriel/PythonHelpers) fields as input. So far it computes structure functions and autocorrelation functions of scalar and vector fields on periodic 3D uniform grids, from pairs of points; sets of more points will follow. It is the Python pilot for `thor`, the Julia version.
 
 ## Getting set up
 
@@ -56,6 +56,14 @@ kernel_types.LongitudinalStructureFunction(order=3.0, keep_sign=True)
 
 `keep_sign` only matters for odd orders: `True` lets positive and negative differences cancel, and `False` takes their absolute value.
 
+`Autocorrelation` averages the product of the two values, or their dot product for a vector field:
+
+```python
+kernel_types.Autocorrelation()
+```
+
+> **Note:** the mean of the field is not removed, and a strong one makes the error bars much larger. Subtract it first, unless you want it included.
+
 To compute several statistics of one field, pass their kernels together. The pairs are then drawn once and shared, which gives the same values as separate runs in less time:
 
 ```python
@@ -63,7 +71,7 @@ binned_statistics = compute_statistics.compute_binned_statistics(
     field_3d=sfield_3d,
     kernels=[
         kernel_types.StructureFunction(order=2.0),
-        kernel_types.StructureFunction(order=4.0),
+        kernel_types.Autocorrelation(),
     ],
     separation_bins=separation_bin_types.create_log_separation_bins(
         min_separation=1 / 64,

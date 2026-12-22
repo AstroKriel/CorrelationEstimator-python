@@ -177,4 +177,36 @@ class LongitudinalStructureFunction(Kernel):
             return numpy.abs(longitudinal_differences)**self.order
 
 
+@dataclass(frozen=True)
+class Autocorrelation(Kernel):
+    """
+    `f(x) f(x + r)`; for a vector field, the dot product `f_i(x) f_i(x + r)`.
+
+    The mean of the field is not removed. Where the field has one, its square is added to every value, so subtract
+    the mean first to get the correlation of the fluctuations.
+    """
+
+    num_points: ClassVar[int] = 2
+    valid_field_types: ClassVar[tuple[type, ...]] = (
+        field_models.ScalarField_3D,
+        field_models.VectorField_3D,
+    )
+
+    def evaluate(
+        self,
+        *,
+        point_values: NDArray[Any],
+        separations: NDArray[Any],
+    ) -> NDArray[Any]:
+        _ = separations  # only needed by kernels that depend on direction
+        products = point_values[0] * point_values[1]
+        if products.ndim == 1:
+            return products
+        else:
+            return numpy.sum(
+                products,
+                axis=0,
+            )
+
+
 ## } MODULE
