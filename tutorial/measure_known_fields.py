@@ -251,7 +251,7 @@ def plot_vector_wave(
             label=label,
         )
     panel.set_yscale("log")
-    panel.set_ylabel("solenoidal vector wave")
+    panel.set_ylabel("vector wave")
     panel.legend(loc="lower right")
 
 
@@ -307,7 +307,7 @@ def save_figure(
     figure, panel_grid = manage_figure.create_figure(
         num_panel_rows=1,
         num_panel_cols=3,
-        panel_col_gap_pt=42.0,
+        panel_col_gap_pt=52.0,
         figure_layout=style_figure.FigureLayout(
             figure_width=style_figure.FigureWidth(max_width_cm=22.0),
         ),
