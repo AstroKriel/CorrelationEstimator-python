@@ -173,18 +173,18 @@ This still depends on the direction of $\mVector{r}$, since along the wavefronts
             = \frac{1}{2} \int_{-1}^{1} f[\mu] \, \mdd{\mu}
             . \label{identity-eqn:direction-average:result}
     \end{align}
-    The three averages used in this tutorial are, with $z \equiv k r$,
+    The three averages used in this tutorial are, with $\xi \equiv k r$,
     \begin{align}
         \aveDir{\mu^2}
             &= \frac{1}{3} , \label{identity-eqn:direction-average:square} \\
-        \aveDir{\cos[z \mu]}
-            &= \frac{\sin[z]}{z} , \label{identity-eqn:direction-average:cosine} \\
-        \aveDir{\rbrac{1 - \mu^2} \cos[z \mu]}
-            &= 2 \, g[z],
-            \qquad g[z] \equiv \frac{\sin[z] - z \cos[z]}{z^3}
+        \aveDir{\cos[\xi \mu]}
+            &= \frac{\sin[\xi]}{\xi} , \label{identity-eqn:direction-average:cosine} \\
+        \aveDir{\rbrac{1 - \mu^2} \cos[\xi \mu]}
+            &= 2 \, g[\xi],
+            \qquad g[\xi] \equiv \frac{\sin[\xi] - \xi \cos[\xi]}{\xi^3}
             , \label{identity-eqn:direction-average:weighted}
     \end{align}
-    where the last follows from integrating by parts twice, and $g[z] \approx 1/3 - z^2/30$ for $z \ll 1$.
+    where the last follows from integrating by parts twice, and $g[\xi] \approx 1/3 - \xi^2/30$ for $\xi \ll 1$.
 \end{Identity}
 
 Applying \cref{identity-eqn:direction-average:cosine} to \cref{eqn:wave:volume-average} gives
@@ -193,7 +193,7 @@ Applying \cref{identity-eqn:direction-average:cosine} to \cref{eqn:wave:volume-a
         = a^2 \rbrac{1 - \frac{\sin[k r]}{k r}}
         , \label{eqn:wave:structure-function}
 \end{align}
-and since $R[0] = a^2 / 2$, \cref{eqn:second-order:relation} gives $R[r] = (a^2 / 2) \sin[k r] / (k r)$. \Cref{fig:known-fields}(i) shows both on top of the values that \loki measures. At small separations, $\sin[z]/z \approx 1 - z^2/6$, so $S_2[r] \approx a^2 k^2 r^2 / 6$, which is \cref{eqn:second-order:small} with $\mAve{\nbrac{\mGrad{\varphi}}^2}_\mVolume = a^2 k^2 / 2$.
+and since $R[0] = a^2 / 2$, \cref{eqn:second-order:relation} gives $R[r] = (a^2 / 2) \sin[k r] / (k r)$. \Cref{fig:known-fields}(i) shows both on top of the values that \loki measures. At small separations, $\sin[\xi]/\xi \approx 1 - \xi^2/6$, so $S_2[r] \approx a^2 k^2 r^2 / 6$, which is \cref{eqn:second-order:small} with $\mAve{\nbrac{\mGrad{\varphi}}^2}_\mVolume = a^2 k^2 / 2$.
 
 \begin{figure}
     \centering
@@ -211,13 +211,13 @@ Any periodic field is a sum of waves, and when averaged over the volume, the pro
         = 2 \int_0^\infty \mSpectrum[k] \rbrac{1 - \frac{\sin[k r]}{k r}} \mdd{k}
         . \label{eqn:spectrum:structure-function}
 \end{align}
-The term in brackets is small for $k \ll 1/r$ and close to one for $k \gg 1/r$, so $S_2[r]$ mostly collects the power in structures smaller than $r$. For a power law, $\mSpectrum[k] \propto k^{-\alpha}$, substituting $z = k r$ moves all of the dependence on $r$ out of the integral,
+The term in brackets is small for $k \ll 1/r$ and close to one for $k \gg 1/r$, so $S_2[r]$ mostly collects the power in structures smaller than $r$. For a power law, $\mSpectrum[k] \propto k^{-\alpha}$, substituting $\xi = k r$ moves all of the dependence on $r$ out of the integral,
 \begin{align}
     S_2[r]
-        \propto r^{\alpha - 1} \int_0^\infty z^{-\alpha} \rbrac{1 - \frac{\sin[z]}{z}} \mdd{z}
+        \propto r^{\alpha - 1} \int_0^\infty \xi^{-\alpha} \rbrac{1 - \frac{\sin[\xi]}{\xi}} \mdd{\xi}
         . \label{eqn:spectrum:power-law}
 \end{align}
-A spectrum of $k^{-5/3}$ therefore corresponds to $S_2[r] \propto r^{2/3}$. This only holds where the integral is finite. As $z \to 0$ the integrand behaves as $z^{2 - \alpha}$, which requires $\alpha < 3$, and as $z \to \infty$ it behaves as $z^{-\alpha}$, which requires $\alpha > 1$. For a steeper spectrum, the largest structures dominate at every separation and $S_2[r] \propto r^2$ whatever $\alpha$ is; for a shallower one, the smallest structures dominate and $S_2[r]$ is flat. In a simulation, the power law also only covers a limited range of $k$, so you should expect the measured slope to approach $\alpha - 1$ rather than match it.
+A spectrum of $k^{-5/3}$ therefore corresponds to $S_2[r] \propto r^{2/3}$. This only holds where the integral is finite. As $\xi \to 0$ the integrand behaves as $\xi^{2 - \alpha}$, which requires $\alpha < 3$, and as $\xi \to \infty$ it behaves as $\xi^{-\alpha}$, which requires $\alpha > 1$. For a steeper spectrum, the largest structures dominate at every separation and $S_2[r] \propto r^2$ whatever $\alpha$ is; for a shallower one, the smallest structures dominate and $S_2[r]$ is flat. In a simulation, the power law also only covers a limited range of $k$, so you should expect the measured slope to approach $\alpha - 1$ rather than match it.
 
 %%%%%%%%%%%%%%%%%%% VECTOR FIELDS %%%%%%%%%%%%%%%%%%%
 
@@ -288,25 +288,25 @@ Consider the wave $\mVector{\psi} = \mVector{a} \sin[\mVector{k} \cdot \mVector{
 Following the steps of \cref{sec:second-order:wave}, both waves have the same total,
 \begin{align}
     S_2[r]
-        = a^2 \rbrac{1 - \frac{\sin[z]}{z}}
+        = a^2 \rbrac{1 - \frac{\sin[\xi]}{\xi}}
         , \label{eqn:vector-wave:total}
 \end{align}
-with $z = k r$, so the total alone cannot tell them apart. The longitudinal part can, since it weights each direction by how well $\mVector{a}$ aligns with $\mVectorUnit{r}$,
+with $\xi = k r$, so the total alone cannot tell them apart. The longitudinal part can, since it weights each direction by how well $\mVector{a}$ aligns with $\mVectorUnit{r}$,
 \begin{align}
     S_{\tL,2}[r]
-        = \aveDir{\rbrac{\mVector{a} \cdot \mVectorUnit{r}}^2 \rbrac{1 - \cos[z \mu]}}
+        = \aveDir{\rbrac{\mVector{a} \cdot \mVectorUnit{r}}^2 \rbrac{1 - \cos[\xi \mu]}}
         . \label{eqn:vector-wave:weighted}
 \end{align}
 
 If the wave is solenoidal, then only the part of $\mVectorUnit{r}$ perpendicular to $\mVector{k}$ contributes to $\mVector{a} \cdot \mVectorUnit{r}$, and this part has magnitude $(1 - \mu^2)^{1/2}$. Averaging over the angle of $\mVectorUnit{r}$ around $\mVector{k}$ gives a factor of $1/2$, so $(\mVector{a} \cdot \mVectorUnit{r})^2$ averages to $a^2 (1 - \mu^2) / 2$ at each $\mu$. Using \cref{identity-eqn:direction-average:square,identity-eqn:direction-average:weighted}, and then \cref{eqn:vectors:sum} for the transverse part,
 \begin{align}
     S_{\tL,2}[r]
-        &= \frac{a^2}{2} \aveDir{\rbrac{1 - \mu^2} \rbrac{1 - \cos[z \mu]}}
-        = a^2 \rbrac{\frac{1}{3} - g[z]}
+        &= \frac{a^2}{2} \aveDir{\rbrac{1 - \mu^2} \rbrac{1 - \cos[\xi \mu]}}
+        = a^2 \rbrac{\frac{1}{3} - g[\xi]}
         , \label{eqn:vector-wave:longitudinal} \\
     S_{\tT,2}[r]
         &= \frac{1}{2} \rbrac{S_2[r] - S_{\tL,2}[r]}
-        = a^2 \rbrac{\frac{1}{3} - \frac{\sin[z]}{2z} + \frac{g[z]}{2}}
+        = a^2 \rbrac{\frac{1}{3} - \frac{\sin[\xi]}{2\xi} + \frac{g[\xi]}{2}}
         . \label{eqn:vector-wave:transverse}
 \end{align}
 These are the curves in \cref{fig:known-fields}(ii).
@@ -314,11 +314,11 @@ These are the curves in \cref{fig:known-fields}(ii).
 If the wave is instead compressive, then $(\mVector{a} \cdot \mVectorUnit{r})^2 = a^2 \mu^2$, and writing $\mu^2 = 1 - (1 - \mu^2)$ lets us reuse the same averages,
 \begin{align}
     S_{\tL,2}[r]
-        &= a^2 \aveDir{\mu^2 \rbrac{1 - \cos[z \mu]}}
-        = a^2 \rbrac{\frac{1}{3} - \frac{\sin[z]}{z} + 2 g[z]}
+        &= a^2 \aveDir{\mu^2 \rbrac{1 - \cos[\xi \mu]}}
+        = a^2 \rbrac{\frac{1}{3} - \frac{\sin[\xi]}{\xi} + 2 g[\xi]}
         , \label{eqn:vector-wave:compressive-longitudinal} \\
     S_{\tT,2}[r]
-        &= a^2 \rbrac{\frac{1}{3} - g[z]}
+        &= a^2 \rbrac{\frac{1}{3} - g[\xi]}
         . \label{eqn:vector-wave:compressive-transverse}
 \end{align}
 The transverse part of a compressive wave is therefore the same as the longitudinal part of a solenoidal one.
@@ -326,17 +326,17 @@ The transverse part of a compressive wave is therefore the same as the longitudi
 \subsection{A test for any solenoidal or compressive field}
 \label{sec:vectors:relations}
 
-The two parts of a solenoidal field are not independent, and one can be predicted from the other. To see this for the solenoidal wave, we use $r \, \mdd{}/\mdd{r} = z \, \mdd{}/\mdd{z}$ and
+The two parts of a solenoidal field are not independent, and one can be predicted from the other. To see this for the solenoidal wave, we use $r \, \mdd{}/\mdd{r} = \xi \, \mdd{}/\mdd{\xi}$ and
 \begin{align}
-    z \, \mddFrac{g}{z}
-        = \frac{\sin[z]}{z} - 3 \, g[z]
+    \xi \, \mddFrac{g}{\xi}
+        = \frac{\sin[\xi]}{\xi} - 3 \, g[\xi]
         , \label{eqn:relations:derivative}
 \end{align}
 so that differentiating \cref{eqn:vector-wave:longitudinal} gives
 \begin{align}
     S_{\tL,2} + \frac{r}{2} \mddFrac{S_{\tL,2}}{r}
-        = a^2 \rbrac{\frac{1}{3} - g[z]} + \frac{a^2}{2} \rbrac{3 \, g[z] - \frac{\sin[z]}{z}}
-        = a^2 \rbrac{\frac{1}{3} - \frac{\sin[z]}{2z} + \frac{g[z]}{2}}
+        = a^2 \rbrac{\frac{1}{3} - g[\xi]} + \frac{a^2}{2} \rbrac{3 \, g[\xi] - \frac{\sin[\xi]}{\xi}}
+        = a^2 \rbrac{\frac{1}{3} - \frac{\sin[\xi]}{2\xi} + \frac{g[\xi]}{2}}
         , \label{eqn:relations:solenoidal-steps}
 \end{align}
 which is \cref{eqn:vector-wave:transverse}. So far this is a statement about one wave. To go from one wave to a field, we need two properties: (i) neither $a$ nor $k$ appears in the relation, so every solenoidal wave satisfies the same one, and (ii) the products of different waves vanish when averaged over the volume (both for waves with different wavevectors, and for the sine and cosine of the same one), so $S_{\tL,2}$ and $S_{\tT,2}$ of the field are sums over its waves. Since the relation is linear, it then also holds for these sums, and therefore for any solenoidal field in a periodic box,
@@ -786,7 +786,7 @@ You can now predict what each kernel returns for a wave, tell a sampling error f
         $\avePairs{\cdot}$ & average over the drawn pairs & \texttt{values} \\
         $\sigma[\cdot]$ & standard deviation of its argument & \\
         $\mVector{k}$, $k$, $a$ & wavevector, its magnitude, and the amplitude of a wave & \\
-        $z$, $\mu$ & $k r$, and the cosine of the angle between $\mVector{k}$ and $\mVector{r}$ & \\
+        $\xi$, $\mu$ & $k r$, and the cosine of the angle between $\mVector{k}$ and $\mVector{r}$ & \\
         $\mSpectrum[k]$, $\alpha$ & power spectrum, and its slope in $\mSpectrum \propto k^{-\alpha}$ & \\
         $\zeta$, $q$ & slope in $S_m \propto r^\zeta$, and the ratio of the edges of a bin & \\
         $N$, $L$ & number of cells along an axis, and the shortest side of the box & \\
