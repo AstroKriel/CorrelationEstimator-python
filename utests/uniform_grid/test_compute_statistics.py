@@ -93,6 +93,22 @@ def _evaluate_longitudinal(
         return numpy.abs(longitudinal_differences)**order
 
 
+def _compute_perpendicular_magnitudes(
+    *,
+    differences: NDArray[Any],
+    direction: NDArray[Any],
+) -> NDArray[Any]:
+    """Compute `|df_i x r_i| / |r|`, a different route from the projection in `loki`."""
+    cross_products = numpy.cross(
+        differences,
+        direction,
+        axisa=0,
+        axisb=0,
+        axisc=0,
+    )
+    return numpy.linalg.norm(cross_products, axis=0)
+
+
 def _compute_exact_averages(
     *,
     farray_3d: NDArray[Any],
@@ -218,6 +234,38 @@ class TestComputeBinnedStatistic_StructureFunction(unittest.TestCase):
                             order=int(order),
                             keep_sign=keep_sign,
                         ),
+                    ),
+                )
+                self.assertLess(max_error_in_sigma, 4.0)
+
+    def test_transverse_matches_average_over_every_pair(
+        self,
+    ):
+        vfield_3d = _make_random_vfield()
+        ## averages of |cos(phi)|^order over a circle
+        for order, component_factor in (
+            (1.0, 2.0 / numpy.pi),
+            (2.0, 1.0 / 2.0),
+            (3.0, 4.0 / (3.0 * numpy.pi)),
+        ):
+            with self.subTest(order=order):
+                binned_statistic = compute_statistics.compute_binned_statistic(
+                    field_3d=vfield_3d,
+                    kernel=kernel_types.TransverseStructureFunction(order=order),
+                    separation_bins=_BINS,
+                    num_pairs_per_bin=200_000,
+                    seed=1,
+                )
+                max_error_in_sigma = _get_max_error_in_sigma(
+                    binned_statistic=binned_statistic,
+                    exact_averages=_compute_exact_averages(
+                        farray_3d=field_models.extract_3d_varray(vfield_3d),
+                        evaluate_pairs_fn=lambda _values,
+                        _shifted_values,
+                        _direction: component_factor * _compute_perpendicular_magnitudes(
+                            differences=_shifted_values - _values,
+                            direction=_direction,
+                        )**order,
                     ),
                 )
                 self.assertLess(max_error_in_sigma, 4.0)
@@ -512,20 +560,25 @@ class TestComputeBinnedStatistic_Batches(unittest.TestCase):
 
 class TestComputeBinnedStatistic_Validation(unittest.TestCase):
 
-    def test_longitudinal_kernel_refuses_a_scalar_field(
+    def test_directional_kernels_refuse_a_scalar_field(
         self,
     ):
-        with self.assertRaises(TypeError):
-            compute_statistics.compute_binned_statistic(
-                field_3d=_make_random_sfield(),
-                kernel=kernel_types.LongitudinalStructureFunction(
+        for kernel in (
+                kernel_types.LongitudinalStructureFunction(
                     order=2.0,
                     keep_sign=False,
                 ),
-                separation_bins=_BINS,
-                num_pairs_per_bin=10,
-                seed=1,
-            )
+                kernel_types.TransverseStructureFunction(order=2.0),
+        ):
+            with self.subTest(kernel=kernel):
+                with self.assertRaises(TypeError):
+                    compute_statistics.compute_binned_statistic(
+                        field_3d=_make_random_sfield(),
+                        kernel=kernel,
+                        separation_bins=_BINS,
+                        num_pairs_per_bin=10,
+                        seed=1,
+                    )
 
 
 ##

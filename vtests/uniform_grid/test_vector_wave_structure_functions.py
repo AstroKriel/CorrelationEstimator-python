@@ -280,10 +280,28 @@ class TestVectorWaveStructureFunctions:
                 color="red",
                 label="longitudinal",
             )
+            transverse_binned_statistic = self._compute_binned_statistic(
+                vfield_3d=vfield_3d,
+                kernel=kernel_types.TransverseStructureFunction(order=2.0),
+                separation_bins=separation_bins,
+            )
+            ## total = longitudinal + 2 transverse, on the grid and in the solution
+            exact_transverse_values = 0.5 * (exact_total_values - exact_longitudinal_values)
+            plot_structure_function(
+                panel=panel,
+                binned_statistic=transverse_binned_statistic,
+                exact_values=exact_transverse_values,
+                evaluate_solution_fn=lambda _phases: 0.5 *
+                (evaluate_total_solution(_phases) - wave.evaluate_longitudinal_solution_fn(_phases)),
+                wavenumber=wavenumber,
+                color="blue",
+                label="transverse",
+            )
             panel.set_title(wave.name)
             for kernel_name, binned_statistic, exact_values in (
                 ("total", total_binned_statistic, exact_total_values),
                 ("longitudinal", longitudinal_binned_statistic, exact_longitudinal_values),
+                ("transverse", transverse_binned_statistic, exact_transverse_values),
             ):
                 max_error_in_sigma = compute_max_error_in_sigma(
                     binned_statistic=binned_statistic,

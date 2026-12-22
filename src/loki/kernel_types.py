@@ -5,6 +5,8 @@
 ##
 
 ## stdlib
+import math
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, ClassVar
@@ -70,6 +72,24 @@ def _ensure_positive_order(
         require_positive=True,
         allow_zero=False,
     )
+
+
+##
+## === INTERNAL HELPERS
+##
+
+
+def _compute_unit_vectors(
+    separation_vectors: NDArray[Any],
+) -> NDArray[Any]:
+    """Compute `r_i / |r|`; shape (3, num_sets), as is `separation_vectors`."""
+    separation_magnitudes = numpy.sqrt(
+        numpy.sum(
+            separation_vectors**2,
+            axis=0,
+        ),
+    )
+    return separation_vectors / separation_magnitudes
 
 
 ##
@@ -162,19 +182,75 @@ class LongitudinalStructureFunction(Kernel):
         separations: NDArray[Any],
     ) -> NDArray[Any]:
         differences = point_values[1] - point_values[0]
-        separation_vectors = separations[0]
-        separation_magnitudes = numpy.sqrt(
-            numpy.sum(
-                separation_vectors**2,
-                axis=0,
-            ),
-        )
+        unit_vectors = _compute_unit_vectors(separations[0])
         ## df_r = df_i r_i / |r|
-        longitudinal_differences = numpy.sum(differences * separation_vectors, axis=0) / separation_magnitudes
+        longitudinal_differences = numpy.sum(
+            differences * unit_vectors,
+            axis=0,
+        )
         if self.keep_sign:
             return longitudinal_differences**int(self.order)
         else:
             return numpy.abs(longitudinal_differences)**self.order
+
+
+@dataclass(frozen=True)
+class TransverseStructureFunction(Kernel):
+    """
+    `|df_t|^order`, with `df_t` the difference along one direction perpendicular to `r_i`.
+
+    No perpendicular direction is special, so the result is the average over all of them, which is exact for each
+    pair: `|df_perp|^order` times the average of `|cos(phi)|^order` over a circle, with `df_perp` the whole
+    perpendicular part of the difference vector. That average is `component_factor`; divide by it to get the
+    statistic of `|df_perp|`, which some papers call the transverse structure function instead.
+
+    At second order, the total is the longitudinal plus twice the transverse structure function. There is no
+    version that keeps the sign, since opposite directions cancel.
+
+    Fields
+    ---
+    - `order`:
+        Positive; need not be an integer.
+    """
+
+    num_points: ClassVar[int] = 2
+    valid_field_types: ClassVar[tuple[type, ...]] = (field_models.VectorField_3D, )
+    order: float
+
+    def __post_init__(
+        self,
+    ) -> None:
+        _ensure_positive_order(self.order)
+
+    @property
+    def component_factor(
+        self,
+    ) -> float:
+        """Average of `|cos(phi)|^order` over a circle; `1/2` at second order."""
+        ## Gamma((p + 1) / 2) / (sqrt(pi) Gamma(p / 2 + 1)); the logarithms do not overflow at high orders
+        log_gamma_ratio = math.lgamma(0.5 * (self.order + 1.0)) - math.lgamma(0.5 * self.order + 1.0)
+        return math.exp(log_gamma_ratio) / math.sqrt(math.pi)
+
+    def evaluate(
+        self,
+        *,
+        point_values: NDArray[Any],
+        separations: NDArray[Any],
+    ) -> NDArray[Any]:
+        differences = point_values[1] - point_values[0]
+        unit_vectors = _compute_unit_vectors(separations[0])
+        longitudinal_differences = numpy.sum(
+            differences * unit_vectors,
+            axis=0,
+        )
+        perpendicular_differences = differences - longitudinal_differences * unit_vectors
+        perpendicular_magnitudes = numpy.sqrt(
+            numpy.sum(
+                perpendicular_differences**2,
+                axis=0,
+            ),
+        )
+        return self.component_factor * perpendicular_magnitudes**self.order
 
 
 @dataclass(frozen=True)

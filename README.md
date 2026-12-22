@@ -56,6 +56,14 @@ kernel_types.LongitudinalStructureFunction(order=3.0, keep_sign=True)
 
 `keep_sign` only matters for odd orders: `True` lets positive and negative differences cancel, and `False` takes their absolute value.
 
+`TransverseStructureFunction` uses one component perpendicular to the separation, averaged over every perpendicular direction:
+
+```python
+kernel_types.TransverseStructureFunction(order=2.0)
+```
+
+> **Note:** some papers use the magnitude of the whole perpendicular part instead. The two differ by a constant that depends only on the order; divide `values` and `standard_errors` by `component_factor` of the kernel to convert. It is `1/2` at second order.
+
 `Autocorrelation` averages the product of the two values, or their dot product for a vector field:
 
 ```python

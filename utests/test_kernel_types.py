@@ -127,6 +127,75 @@ class TestLongitudinalStructureFunction_Evaluation(unittest.TestCase):
         self.assertAlmostEqual(kernel_value, swapped_kernel_value)
 
 
+class TestTransverseStructureFunction_Evaluation(unittest.TestCase):
+
+    def _evaluate(
+        self,
+        *,
+        kernel: kernel_types.Kernel,
+        difference: list[float],
+        separation: list[float],
+    ) -> float:
+        point_values = numpy.zeros((2, 3, 1))
+        point_values[1, :, 0] = difference
+        kernel_values = kernel.evaluate(
+            point_values=point_values,
+            separations=numpy.array(separation)[None, :, None],
+        )
+        return float(kernel_values[0])
+
+    def test_is_the_average_over_every_perpendicular_direction(
+        self,
+    ):
+        ## the separation is along x_2, so the perpendicular directions are (cos(phi), sin(phi), 0)
+        angles = numpy.linspace(
+            start=0.0,
+            stop=2.0 * numpy.pi,
+            num=100_000,
+            endpoint=False,
+        )
+        component_differences = 3.0 * numpy.cos(angles) - 4.0 * numpy.sin(angles)
+        for order in (1.0, 2.0, 2.5, 3.0, 6.0):
+            with self.subTest(order=order):
+                kernel_value = self._evaluate(
+                    kernel=kernel_types.TransverseStructureFunction(order=order),
+                    difference=[3.0, -4.0, 7.0],
+                    separation=[0.0, 0.0, 2.0],
+                )
+                expected_value = float(numpy.mean(numpy.abs(component_differences)**order))
+                self.assertAlmostEqual(kernel_value / expected_value, 1.0, places=6)
+
+    def test_total_is_longitudinal_plus_twice_transverse_at_second_order(
+        self,
+    ):
+        kernel_values = [
+            self._evaluate(
+                kernel=_kernel,
+                difference=[-2.0, 5.0, 1.0],
+                separation=[1.0, 2.0, 0.5],
+            ) for _kernel in (
+                kernel_types.StructureFunction(order=2.0),
+                kernel_types.LongitudinalStructureFunction(
+                    order=2.0,
+                    keep_sign=False,
+                ),
+                kernel_types.TransverseStructureFunction(order=2.0),
+            )
+        ]
+        total_value, longitudinal_value, transverse_value = kernel_values
+        self.assertAlmostEqual(total_value, longitudinal_value + 2.0 * transverse_value)
+
+    def test_difference_along_the_separation_gives_zero(
+        self,
+    ):
+        kernel_value = self._evaluate(
+            kernel=kernel_types.TransverseStructureFunction(order=2.0),
+            difference=[2.0, 4.0, 1.0],
+            separation=[1.0, 2.0, 0.5],
+        )
+        self.assertAlmostEqual(kernel_value, 0.0)
+
+
 class TestAutocorrelation_Evaluation(unittest.TestCase):
 
     def test_scalar_values_are_multiplied_and_keep_their_sign(
@@ -162,6 +231,8 @@ class TestStructureFunction_Validation(unittest.TestCase):
             with self.subTest(order=order):
                 with self.assertRaises(ValueError):
                     kernel_types.StructureFunction(order=order)
+                with self.assertRaises(ValueError):
+                    kernel_types.TransverseStructureFunction(order=order)
 
 
 class TestLongitudinalStructureFunction_Validation(unittest.TestCase):
