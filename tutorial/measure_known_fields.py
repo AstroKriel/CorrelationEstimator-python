@@ -112,7 +112,7 @@ def create_vector_wave(
         varray_3d=varray_3d,
         uniform_grid_domain_3d=domain,
         field_name="vector_wave",
-        latex_label=r"\vec{\psi}",
+        latex_label=r"\boldsymbol{\psi}",
     )
 
 
@@ -219,13 +219,13 @@ def plot_scalar_wave(
         panel=panel,
         binned_statistic=binned_statistics[0],
         color="dodgerblue",
-        label=r"$S[r, 2]$",
+        label=r"$S[\varphi, r, 2]$",
     )
     plot_measured(
         panel=panel,
         binned_statistic=binned_statistics[1],
         color="orangered",
-        label=r"$R[r]$",
+        label=r"$R[\varphi, r]$",
     )
     panel.set_ylabel("scalar wave")
     panel.legend(loc="upper left")
@@ -242,7 +242,11 @@ def plot_vector_wave(
     panel.plot(separations, evaluate_solenoidal_wave_longitudinal(phases), color="black", ls="--")
     panel.plot(separations, evaluate_solenoidal_wave_transverse(phases), color="black", ls=":")
     colors = ("dodgerblue", "orangered", "forestgreen")
-    labels = (r"$S[r, 2]$", r"$S_\mathrm{L}[r, 2]$", r"$S_\mathrm{T}[r, 2]$")
+    labels = (
+        r"$S[\boldsymbol{\psi}, r, 2]$",
+        r"$S_\mathrm{L}[\boldsymbol{\psi}, r, 2]$",
+        r"$S_\mathrm{T}[\boldsymbol{\psi}, r, 2]$",
+    )
     for binned_statistic, color, label in zip(binned_statistics, colors, labels):
         plot_measured(
             panel=panel,
@@ -282,7 +286,7 @@ def plot_sampling_noise(
         marker="o",
         markersize=4,
         ls="",
-        label=r"$S[r, 2]$",
+        label=r"$S[\varphi, r, 2]$",
     )
     panel.plot(
         binned_statistics[1].mean_separations,
@@ -291,7 +295,7 @@ def plot_sampling_noise(
         marker="o",
         markersize=4,
         ls="",
-        label=r"$2 (R[0] - R[r])$",
+        label=r"$2 (R[\varphi, 0] - R[\varphi, r])$",
     )
     panel.set_yscale("log")
     panel.set_ylabel("standard error")
@@ -377,17 +381,17 @@ def main() -> None:
     )
     log_values(
         title="Scalar wave",
-        names=["S[r, 2]", "R"],
+        names=["S[phi, r, 2]", "R[phi, r]"],
         binned_statistics=scalar_wave_statistics,
     )
     log_values(
         title="Vector wave",
-        names=["S[r, 2]", "S_L[r, 2]", "S_T[r, 2]"],
+        names=["S[psi, r, 2]", "S_L[psi, r, 2]", "S_T[psi, r, 2]"],
         binned_statistics=vector_wave_statistics,
     )
     log_values(
         title="Gaussian field",
-        names=["S[r, 2]", "R"],
+        names=["S[phi, r, 2]", "R[phi, r]"],
         binned_statistics=gaussian_field_statistics,
     )
     save_figure(

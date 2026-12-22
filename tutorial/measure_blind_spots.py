@@ -52,7 +52,7 @@ FIGURE_PATH: Path = Path(__file__).parent / "figures" / "blind-spots.pdf"
 
 @dataclass(frozen=True)
 class SnapshotScatter:
-    """Relative errors on `S[r, 2]` of a random field; every array has shape (num_bins,)."""
+    """Relative errors on `S[phi, r, 2]` of a random field; every array has shape (num_bins,)."""
 
     separations: NDArray[Any]
     sampling_errors_few: NDArray[Any]
@@ -195,7 +195,7 @@ def compute_axis_structure_function(
     axis: int,
     cell_offsets: NDArray[Any],
 ) -> NDArray[Any]:
-    """Compute `S[r, 2]` over every pair of cells separated along one axis."""
+    """Compute `S[phi, r, 2]` over every pair of cells separated along one axis."""
     return numpy.array(
         [
             numpy.mean((numpy.roll(sarray_3d, -int(_cell_offset), axis=axis) - sarray_3d)**2)
@@ -262,7 +262,7 @@ def plot_scrambled_phases(
     panel.axhline(3.0, color="black", ls="-")
     panel.set_yscale("log")
     panel.set_ylim(bottom=1.0, top=1000.0)
-    panel.set_ylabel(r"$S[r, 4] \,/\, S[r, 2]^2$")
+    panel.set_ylabel(r"$S[\varphi, r, 4] \,/\, S[\varphi, r, 2]^2$")
     panel.legend(loc="upper right")
 
 
@@ -292,7 +292,7 @@ def plot_hidden_direction(
         label="loki",
     )
     panel.set_yscale("log")
-    panel.set_ylabel(r"$S[r, 2]$")
+    panel.set_ylabel(r"$S[\varphi, r, 2]$")
     panel.legend(loc="lower right")
 
 
@@ -330,9 +330,9 @@ def main() -> None:
             f"errors: 10^4 pairs {snapshot_scatter.sampling_errors_few[bin_index]:.4f},"
             f" 10^6 pairs {snapshot_scatter.sampling_errors_many[bin_index]:.4f},"
             f" between fields {snapshot_scatter.scatter[bin_index]:.4f};"
-            f" S[r, 2] original / scrambled"
+            f" S[phi, r, 2] original / scrambled"
             f" {original_statistics[0].values[bin_index] / scrambled_statistics[0].values[bin_index]:.4f};"
-            f" S[r, 4] / S[r, 2]^2 original"
+            f" S[phi, r, 4] / S[phi, r, 2]^2 original"
             f" {original_statistics[1].values[bin_index] / original_statistics[0].values[bin_index]**2:.2f},"
             f" scrambled"
             f" {scrambled_statistics[1].values[bin_index] / scrambled_statistics[0].values[bin_index]**2:.2f}"
