@@ -1,6 +1,6 @@
 # CorrelationSampler-python (`loki`; trickster brother of Thor)
 
-`loki` computes correlation statistics of a field by sampling sets of points, so the cost depends on how many sets you draw and not on the resolution of the field. It takes [jormi](https://github.com/AstroKriel/PythonHelpers) fields as input. So far it computes structure functions of scalar fields on periodic 3D uniform grids, from pairs of points; vector fields and sets of more points will follow. It is the Python pilot for `thor`, the Julia version.
+`loki` computes correlation statistics of a field by sampling sets of points, so the cost depends on how many sets you draw and not on the resolution of the field. It takes [jormi](https://github.com/AstroKriel/PythonHelpers) fields as input. So far it computes structure functions of scalar and vector fields on periodic 3D uniform grids, from pairs of points; sets of more points will follow. It is the Python pilot for `thor`, the Julia version.
 
 ## Getting set up
 
@@ -48,7 +48,17 @@ print(binned_statistic.values)
 print(binned_statistic.standard_errors)
 ```
 
+For a vector field, `StructureFunction` uses the magnitude of the difference vector, and `LongitudinalStructureFunction` uses its component along the separation:
+
+```python
+kernel_types.LongitudinalStructureFunction(order=3.0, keep_sign=True)
+```
+
+`keep_sign` only matters for odd orders: `True` lets positive and negative differences cancel, and `False` takes their absolute value.
+
 Separations stop at half the shortest side of the box, because the domain is periodic. Bins that are too narrow to hold any separation between two cells are refused.
+
+> **Note:** within a few cells, only a handful of directions exist on the grid, so a longitudinal structure function differs there from its average over every direction.
 
 > **Note:** `standard_errors` is the error from sampling pairs instead of using all of them. It does not include how much the statistic varies between snapshots or realisations.
 
