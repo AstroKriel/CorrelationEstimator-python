@@ -16,6 +16,13 @@ from numpy.typing import NDArray
 from jormi.ww_validation import validate_arrays
 
 ##
+## === CONSTANTS
+##
+
+## variance below this fraction of the mean square is round-off, so the values count as equal
+_MIN_RELATIVE_VARIANCE: float = 1e-12
+
+##
 ## === DATA TYPES
 ##
 
@@ -23,17 +30,22 @@ from jormi.ww_validation import validate_arrays
 @dataclass(frozen=True)
 class BinnedSums:
     """
-    Running sums of the values in each bin; sums from different batches merge by addition.
+    Running sums and extremes of the values in each bin, which merge across batches.
 
     Fields
     ---
     - `counts`:
-        Number of values per bin; shape (num_bins,), as are the other two.
+        Number of values per bin; shape (num_bins,), as are all the others.
+
+    - `minima`, `maxima`:
+        Smallest and largest value per bin; `inf` and `-inf` for an empty bin.
     """
 
     counts: NDArray[Any]
     sums: NDArray[Any]
     sums_of_squares: NDArray[Any]
+    minima: NDArray[Any]
+    maxima: NDArray[Any]
 
     def __post_init__(
         self,
@@ -42,18 +54,13 @@ class BinnedSums:
             array=self.counts,
             param_name="<counts>",
         )
-        validate_arrays.ensure_same_shape(
-            array_a=self.counts,
-            array_b=self.sums,
-            param_name_a="<counts>",
-            param_name_b="<sums>",
-        )
-        validate_arrays.ensure_same_shape(
-            array_a=self.counts,
-            array_b=self.sums_of_squares,
-            param_name_a="<counts>",
-            param_name_b="<sums_of_squares>",
-        )
+        for param_name in ("sums", "sums_of_squares", "minima", "maxima"):
+            validate_arrays.ensure_same_shape(
+                array_a=self.counts,
+                array_b=getattr(self, param_name),
+                param_name_a="<counts>",
+                param_name_b=f"<{param_name}>",
+            )
 
     def merge(
         self,
@@ -70,6 +77,8 @@ class BinnedSums:
             counts=self.counts + other.counts,
             sums=self.sums + other.sums,
             sums_of_squares=self.sums_of_squares + other.sums_of_squares,
+            minima=numpy.minimum(self.minima, other.minima),
+            maxima=numpy.maximum(self.maxima, other.maxima),
         )
 
     def compute_means(
@@ -93,6 +102,28 @@ class BinnedSums:
         variances = numpy.maximum(self.sums_of_squares / self.counts - means**2, 0.0)
         return numpy.sqrt(variances / (self.counts - 1))
 
+    def compute_largest_variance_shares(
+        self,
+    ) -> NDArray[Any]:
+        """
+        Compute the share of the variance of each bin that comes from its most extreme value.
+
+        It is `0` when all values are equal, and `1` when a single value differs from the others.
+        """
+        means = self.compute_means()
+        ## the value furthest from the mean is always the smallest or the largest
+        largest_squared_deviations = numpy.maximum((self.maxima - means)**2, (means - self.minima)**2)
+        sums_of_squared_deviations = self.sums_of_squares - self.counts * means**2
+        values_are_equal = sums_of_squared_deviations <= _MIN_RELATIVE_VARIANCE * self.sums_of_squares
+        largest_variance_shares = numpy.divide(
+            largest_squared_deviations,
+            sums_of_squared_deviations,
+            out=numpy.zeros_like(means),
+            where=~values_are_equal,
+        )
+        ## round-off can take the share just above one
+        return numpy.minimum(largest_variance_shares, 1.0)
+
 
 ##
 ## === ACCUMULATION
@@ -105,7 +136,7 @@ def compute_binned_sums(
     bin_indices: NDArray[Any],
     num_bins: int,
 ) -> BinnedSums:
-    """Compute the count, sum, and sum of squares of `values` in each bin; raises on a value outside every bin."""
+    """Compute the count, sums, and extremes of `values` in each bin; raises on a value outside every bin."""
     validate_arrays.ensure_1d(
         array=values,
         param_name="<values>",
@@ -127,6 +158,10 @@ def compute_binned_sums(
         param_name="<bin_indices>",
     )
     values = values.astype(numpy.float64)
+    minima = numpy.full(num_bins, numpy.inf)
+    maxima = numpy.full(num_bins, -numpy.inf)
+    numpy.minimum.at(minima, bin_indices, values)
+    numpy.maximum.at(maxima, bin_indices, values)
     return BinnedSums(
         counts=numpy.bincount(
             bin_indices,
@@ -142,6 +177,19 @@ def compute_binned_sums(
             weights=values**2,
             minlength=num_bins,
         ),
+        minima=minima,
+        maxima=maxima,
+    )
+
+
+def create_empty_binned_sums(
+    num_bins: int,
+) -> BinnedSums:
+    """Create the sums of no values, to merge batches into."""
+    return compute_binned_sums(
+        values=numpy.zeros(0),
+        bin_indices=numpy.zeros(0, dtype=numpy.int64),
+        num_bins=num_bins,
     )
 
 

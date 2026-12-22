@@ -528,6 +528,7 @@ name = "loki"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "huginn" },
     { name = "jormi" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -536,13 +537,13 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "basedpyright" },
-    { name = "huginn" },
     { name = "matplotlib" },
     { name = "pytest" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "huginn", git = "https://github.com/AstroKriel/TerminalInterface.git?rev=03b5b1a4bbee4771d985cd5d5de55309b5e18615" },
     { name = "jormi", git = "https://github.com/AstroKriel/PythonHelpers.git?rev=3fd7cc94dcefdb6e2ad649f304028d057283d3c3" },
     { name = "numpy", specifier = ">=2.3.2" },
 ]
@@ -550,7 +551,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "basedpyright", specifier = ">=1.0" },
-    { name = "huginn", git = "https://github.com/AstroKriel/TerminalInterface.git?rev=03b5b1a4bbee4771d985cd5d5de55309b5e18615" },
     { name = "matplotlib", specifier = ">=3.11" },
     { name = "pytest", specifier = ">=9.0.2" },
 ]
