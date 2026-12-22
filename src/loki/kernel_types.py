@@ -120,4 +120,61 @@ class StructureFunction(Kernel):
         return difference_magnitudes**self.order
 
 
+@dataclass(frozen=True)
+class LongitudinalStructureFunction(Kernel):
+    """
+    `(df_r)^order` or `|df_r|^order`, with `df_r = (f_i(x + r) - f_i(x)) r_i / |r|` the difference along `r_i`.
+
+    Fields
+    ---
+    - `order`:
+        Positive; must be an integer when `keep_sign` is `True`.
+
+    - `keep_sign`:
+        Whether to raise `df_r` itself to the power, instead of `|df_r|`. The two only differ for odd orders,
+        where keeping the sign lets compression and expansion cancel, as in the 4/5 law of Kolmogorov.
+    """
+
+    num_points: ClassVar[int] = 2
+    valid_field_types: ClassVar[tuple[type, ...]] = (field_models.VectorField_3D, )
+    order: float
+    keep_sign: bool
+
+    def __post_init__(
+        self,
+    ) -> None:
+        _ensure_positive_order(self.order)
+        validate_types.ensure_type(
+            param=self.keep_sign,
+            valid_types=bool,
+            param_name="<keep_sign>",
+        )
+        order_is_integer = float(self.order).is_integer()
+        if self.keep_sign and not order_is_integer:
+            raise ValueError(
+                f"`<order>` must be an integer when `<keep_sign>` is `True`; got `{self.order}`.",
+            )
+
+    def evaluate(
+        self,
+        *,
+        point_values: NDArray[Any],
+        separations: NDArray[Any],
+    ) -> NDArray[Any]:
+        differences = point_values[1] - point_values[0]
+        separation_vectors = separations[0]
+        separation_magnitudes = numpy.sqrt(
+            numpy.sum(
+                separation_vectors**2,
+                axis=0,
+            ),
+        )
+        ## df_r = df_i r_i / |r|
+        longitudinal_differences = numpy.sum(differences * separation_vectors, axis=0) / separation_magnitudes
+        if self.keep_sign:
+            return longitudinal_differences**int(self.order)
+        else:
+            return numpy.abs(longitudinal_differences)**self.order
+
+
 ## } MODULE

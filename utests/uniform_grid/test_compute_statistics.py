@@ -79,6 +79,20 @@ def _make_random_vfield() -> field_models.VectorField_3D:
     )
 
 
+def _evaluate_longitudinal(
+    *,
+    differences: NDArray[Any],
+    direction: NDArray[Any],
+    order: int,
+    keep_sign: bool,
+) -> NDArray[Any]:
+    longitudinal_differences = numpy.einsum("i...,i->...", differences, direction)
+    if keep_sign:
+        return longitudinal_differences**order
+    else:
+        return numpy.abs(longitudinal_differences)**order
+
+
 def _compute_exact_averages(
     *,
     farray_3d: NDArray[Any],
@@ -168,6 +182,39 @@ class TestComputeBinnedStatistic_StructureFunction(unittest.TestCase):
                     ),
                 )
 
+    def test_longitudinal_matches_average_over_every_pair(
+        self,
+    ):
+        vfield_3d = _make_random_vfield()
+        for order, keep_sign in ((2.0, False), (3.0, False), (3.0, True)):
+            with self.subTest(
+                    order=order,
+                    keep_sign=keep_sign,
+            ):
+                binned_statistic = compute_statistics.compute_binned_statistic(
+                    field_3d=vfield_3d,
+                    kernel=kernel_types.LongitudinalStructureFunction(
+                        order=order,
+                        keep_sign=keep_sign,
+                    ),
+                    separation_bins=_BINS,
+                    num_pairs_per_bin=200_000,
+                    seed=1,
+                )
+                self._check_matches_exact_averages(
+                    binned_statistic=binned_statistic,
+                    exact_averages=_compute_exact_averages(
+                        farray_3d=field_models.extract_3d_varray(vfield_3d),
+                        evaluate_differences_fn=lambda _differences,
+                        _direction: _evaluate_longitudinal(
+                            differences=_differences,
+                            direction=_direction,
+                            order=int(order),
+                            keep_sign=keep_sign,
+                        ),
+                    ),
+                )
+
     def test_uniform_field_gives_zero(
         self,
     ):
@@ -236,6 +283,24 @@ class TestComputeBinnedStatistic_Batches(unittest.TestCase):
                 seed=1,
             )
         self.assertEqual(binned_statistic.num_pairs.tolist(), [1234, 1234, 1234])
+
+
+class TestComputeBinnedStatistic_Validation(unittest.TestCase):
+
+    def test_longitudinal_kernel_refuses_a_scalar_field(
+        self,
+    ):
+        with self.assertRaises(TypeError):
+            compute_statistics.compute_binned_statistic(
+                field_3d=_make_random_sfield(),
+                kernel=kernel_types.LongitudinalStructureFunction(
+                    order=2.0,
+                    keep_sign=False,
+                ),
+                separation_bins=_BINS,
+                num_pairs_per_bin=10,
+                seed=1,
+            )
 
 
 ##
