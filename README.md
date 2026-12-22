@@ -83,6 +83,8 @@ Separations stop at half the shortest side of the box, because the domain is per
 
 > **Note:** `standard_errors` is the error from sampling pairs instead of using all of them. It does not include how much the statistic varies between snapshots or realisations.
 
+At high orders, or with few pairs, a handful of extreme pairs can hold most of the variance in a bin. Its error bar then depends on whether those pairs were drawn, and can be far too small. `loki` logs a warning when one pair holds more than 10 % of the variance of a bin; `binned_statistic.find_dominated_bins()` returns a mask of those bins, and `verbose=False` silences the warning.
+
 ## Running the tests
 
 ```bash
