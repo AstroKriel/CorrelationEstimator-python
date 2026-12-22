@@ -23,7 +23,7 @@ from jormi.ww_types import bounds_types
 
 ## local
 from loki import kernel_types, separation_bin_types
-from loki.uniform_grid import compute_statistics
+from loki.uniform_grid import compute_statistics, draw_point_sets
 
 ##
 ## === CONSTANTS
@@ -257,6 +257,96 @@ class TestComputeBinnedStatistic_StructureFunction(unittest.TestCase):
             axis=0,
         )
         numpy.testing.assert_allclose(mean_standard_errors, scatter, rtol=0.15)
+
+
+class TestComputeBinnedStatistics_SharedPairs(unittest.TestCase):
+
+    def test_each_kernel_matches_its_own_run(
+        self,
+    ):
+        vfield_3d = _make_random_vfield()
+        kernels: list[kernel_types.Kernel] = [
+            kernel_types.StructureFunction(order=2.0),
+            kernel_types.LongitudinalStructureFunction(
+                order=3.0,
+                keep_sign=True,
+            ),
+            kernel_types.StructureFunction(order=4.0),
+        ]
+        ## small enough to need several batches
+        with mock.patch.object(compute_statistics, "_MAX_PAIRS_PER_BATCH", 3000):
+            binned_statistics = compute_statistics.compute_binned_statistics(
+                field_3d=vfield_3d,
+                kernels=kernels,
+                separation_bins=_BINS,
+                num_pairs_per_bin=2500,
+                seed=1,
+            )
+            self.assertEqual([_binned_statistic.kernel for _binned_statistic in binned_statistics], kernels)
+            for kernel, binned_statistic in zip(kernels, binned_statistics):
+                expected_binned_statistic = compute_statistics.compute_binned_statistic(
+                    field_3d=vfield_3d,
+                    kernel=kernel,
+                    separation_bins=_BINS,
+                    num_pairs_per_bin=2500,
+                    seed=1,
+                )
+                for array_name in ("num_pairs", "mean_separations", "values", "standard_errors"):
+                    with self.subTest(
+                            kernel=kernel,
+                            array_name=array_name,
+                    ):
+                        numpy.testing.assert_array_equal(
+                            getattr(binned_statistic, array_name),
+                            getattr(expected_binned_statistic, array_name),
+                        )
+
+    def test_pairs_are_drawn_once_for_every_kernel(
+        self,
+    ):
+        with mock.patch.object(
+                draw_point_sets,
+                "draw_pairs",
+                wraps=draw_point_sets.draw_pairs,
+        ) as draw_pairs_spy:
+            compute_statistics.compute_binned_statistics(
+                field_3d=_make_random_sfield(),
+                kernels=[kernel_types.StructureFunction(order=float(_order)) for _order in range(1, 7)],
+                separation_bins=_BINS,
+                num_pairs_per_bin=100,
+                seed=1,
+            )
+        self.assertEqual(draw_pairs_spy.call_count, 1)
+
+    def test_no_kernels_raises(
+        self,
+    ):
+        with self.assertRaises(ValueError):
+            compute_statistics.compute_binned_statistics(
+                field_3d=_make_random_sfield(),
+                kernels=[],
+                separation_bins=_BINS,
+                num_pairs_per_bin=100,
+                seed=1,
+            )
+
+    def test_one_kernel_that_refuses_the_field_raises(
+        self,
+    ):
+        with self.assertRaises(TypeError):
+            compute_statistics.compute_binned_statistics(
+                field_3d=_make_random_sfield(),
+                kernels=[
+                    kernel_types.StructureFunction(order=2.0),
+                    kernel_types.LongitudinalStructureFunction(
+                        order=2.0,
+                        keep_sign=False,
+                    ),
+                ],
+                separation_bins=_BINS,
+                num_pairs_per_bin=100,
+                seed=1,
+            )
 
 
 class TestComputeBinnedStatistic_Batches(unittest.TestCase):
