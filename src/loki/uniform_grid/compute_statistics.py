@@ -39,6 +39,9 @@ class BinnedStatistic:
 
     Fields
     ---
+    - `kernel`:
+        The kernel that `values` are the mean of.
+
     - `mean_separations`:
         Mean `|r|` of the pairs drawn in each bin; near the grid scale this can sit far from the bin center.
 
@@ -47,6 +50,7 @@ class BinnedStatistic:
         one field. It does not include the variation between different realisations of the field.
     """
 
+    kernel: kernel_types.Kernel
     separation_bins: separation_bin_types.SeparationBins
     num_pairs: NDArray[Any]
     mean_separations: NDArray[Any]
@@ -78,6 +82,25 @@ def _ensure_kernel_accepts_field(
         raise ValueError(f"`<kernel>` must compare 2 points; got `{kernel.num_points}`.")
 
 
+def _ensure_kernels_accept_field(
+    *,
+    kernels: list[kernel_types.Kernel],
+    field_3d: field_models.ScalarField_3D | field_models.VectorField_3D,
+) -> None:
+    validate_types.ensure_type(
+        param=kernels,
+        valid_types=list,
+        param_name="<kernels>",
+    )
+    if kernels == []:
+        raise ValueError("`<kernels>` must hold at least one kernel.")
+    for kernel in kernels:
+        _ensure_kernel_accepts_field(
+            kernel=kernel,
+            field_3d=field_3d,
+        )
+
+
 ##
 ## === SAMPLED STATISTICS
 ##
@@ -86,33 +109,37 @@ def _ensure_kernel_accepts_field(
 def _compute_batch_binned_sums(
     *,
     field_3d: field_models.ScalarField_3D | field_models.VectorField_3D,
-    kernel: kernel_types.Kernel,
+    kernels: list[kernel_types.Kernel],
     separation_bins: separation_bin_types.SeparationBins,
     point_sets_3d: point_set_types.PointSets_3D,
-) -> tuple[binned_sum_types.BinnedSums, binned_sum_types.BinnedSums]:
-    """Compute the sums of the kernel values and of the separation magnitudes, in that order."""
+) -> tuple[list[binned_sum_types.BinnedSums], binned_sum_types.BinnedSums]:
+    """Compute the sums of the values of each kernel, and of the separation magnitudes, in that order."""
     ## promote here, where differences are taken; the field keeps its own precision
     point_values = point_set_types.extract_field_values(
         field_3d=field_3d,
         point_sets_3d=point_sets_3d,
     ).astype(numpy.float64)
-    kernel_values = kernel.evaluate(
-        point_values=point_values,
-        separations=point_sets_3d.separations,
-    )
     separation_magnitudes = point_sets_3d.separation_magnitudes[0]
     bin_indices = separation_bins.get_bin_indices(separation_magnitudes)
-    kernel_binned_sums = binned_sum_types.compute_binned_sums(
-        values=kernel_values,
-        bin_indices=bin_indices,
-        num_bins=separation_bins.num_bins,
-    )
+    binned_sums_per_kernel: list[binned_sum_types.BinnedSums] = []
+    for kernel in kernels:
+        kernel_values = kernel.evaluate(
+            point_values=point_values,
+            separations=point_sets_3d.separations,
+        )
+        binned_sums_per_kernel.append(
+            binned_sum_types.compute_binned_sums(
+                values=kernel_values,
+                bin_indices=bin_indices,
+                num_bins=separation_bins.num_bins,
+            ),
+        )
     separation_binned_sums = binned_sum_types.compute_binned_sums(
         values=separation_magnitudes,
         bin_indices=bin_indices,
         num_bins=separation_bins.num_bins,
     )
-    return kernel_binned_sums, separation_binned_sums
+    return binned_sums_per_kernel, separation_binned_sums
 
 
 def _split_into_batches(
@@ -129,21 +156,22 @@ def _split_into_batches(
     return batch_sizes
 
 
-def compute_binned_statistic(
+def compute_binned_statistics(
     *,
     field_3d: field_models.ScalarField_3D | field_models.VectorField_3D,
-    kernel: kernel_types.Kernel,
+    kernels: list[kernel_types.Kernel],
     separation_bins: separation_bin_types.SeparationBins,
     num_pairs_per_bin: int,
     seed: int,
-) -> BinnedStatistic:
+) -> list[BinnedStatistic]:
     """
-    Compute the mean of `kernel` over pairs of points, as a function of their separation.
+    Compute the mean of each of `kernels` over the same pairs of points, as a function of their separation.
 
-    The same `seed` gives the same result. The cost depends on the number of pairs, not on the resolution.
+    The statistics come in the order of `kernels`, and each equals what `compute_binned_statistic` gives for the
+    same `seed`. Since they share their pairs, their sampling errors are correlated.
     """
-    _ensure_kernel_accepts_field(
-        kernel=kernel,
+    _ensure_kernels_accept_field(
+        kernels=kernels,
         field_3d=field_3d,
     )
     validate_types.ensure_type(
@@ -169,7 +197,7 @@ def compute_binned_statistic(
         sums=numpy.zeros(separation_bins.num_bins),
         sums_of_squares=numpy.zeros(separation_bins.num_bins),
     )
-    kernel_binned_sums = empty_binned_sums
+    binned_sums_per_kernel = [empty_binned_sums for _ in kernels]
     separation_binned_sums = empty_binned_sums
     batch_sizes = _split_into_batches(
         num_pairs_per_bin=num_pairs_per_bin,
@@ -182,21 +210,56 @@ def compute_binned_statistic(
             num_pairs_per_bin=batch_size,
             random_generator=random_generator,
         )
-        batch_kernel_binned_sums, batch_separation_binned_sums = _compute_batch_binned_sums(
+        batch_binned_sums_per_kernel, batch_separation_binned_sums = _compute_batch_binned_sums(
             field_3d=field_3d,
-            kernel=kernel,
+            kernels=kernels,
             separation_bins=separation_bins,
             point_sets_3d=point_sets_3d,
         )
-        kernel_binned_sums = kernel_binned_sums.merge(batch_kernel_binned_sums)
+        binned_sums_per_kernel = [
+            _binned_sums.merge(_batch_binned_sums) for _binned_sums, _batch_binned_sums in zip(
+                binned_sums_per_kernel,
+                batch_binned_sums_per_kernel,
+            )
+        ]
         separation_binned_sums = separation_binned_sums.merge(batch_separation_binned_sums)
-    return BinnedStatistic(
+    return [
+        BinnedStatistic(
+            kernel=_kernel,
+            separation_bins=separation_bins,
+            num_pairs=_binned_sums.counts,
+            mean_separations=separation_binned_sums.compute_means(),
+            values=_binned_sums.compute_means(),
+            standard_errors=_binned_sums.compute_standard_errors(),
+        ) for _kernel, _binned_sums in zip(
+            kernels,
+            binned_sums_per_kernel,
+        )
+    ]
+
+
+def compute_binned_statistic(
+    *,
+    field_3d: field_models.ScalarField_3D | field_models.VectorField_3D,
+    kernel: kernel_types.Kernel,
+    separation_bins: separation_bin_types.SeparationBins,
+    num_pairs_per_bin: int,
+    seed: int,
+) -> BinnedStatistic:
+    """
+    Compute the mean of `kernel` over pairs of points, as a function of their separation.
+
+    The same `seed` gives the same result. The cost depends on the number of pairs, not on the resolution. For
+    several kernels on one field, `compute_binned_statistics` draws the pairs only once.
+    """
+    binned_statistics = compute_binned_statistics(
+        field_3d=field_3d,
+        kernels=[kernel],
         separation_bins=separation_bins,
-        num_pairs=kernel_binned_sums.counts,
-        mean_separations=separation_binned_sums.compute_means(),
-        values=kernel_binned_sums.compute_means(),
-        standard_errors=kernel_binned_sums.compute_standard_errors(),
+        num_pairs_per_bin=num_pairs_per_bin,
+        seed=seed,
     )
+    return binned_statistics[0]
 
 
 ## } MODULE
