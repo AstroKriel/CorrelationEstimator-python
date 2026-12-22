@@ -1,11 +1,11 @@
-# CorrelationSampler-python (`loki`; trickster brother of Thor)
+# CorrelationEstimator-python (`loki`; trickster brother of Thor)
 
 `loki` computes correlation statistics of a field by sampling sets of points, so the cost depends on how many sets you draw and not on the resolution of the field. It takes [jormi](https://github.com/AstroKriel/PythonHelpers) fields as input. So far it computes structure functions of scalar and vector fields on periodic 3D uniform grids, from pairs of points; sets of more points will follow. It is the Python pilot for `thor`, the Julia version.
 
 ## Getting set up
 
 ```bash
-git clone git@github.com:AstroKriel/CorrelationSampler-python.git loki  # clone and rename
+git clone git@github.com:AstroKriel/CorrelationEstimator-python.git loki  # clone and rename
 cd loki
 uv sync
 ```
