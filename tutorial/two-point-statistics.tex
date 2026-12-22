@@ -24,21 +24,21 @@ Throughout, we write vectors in bold, so that $\mVector{r}$ is a vector, $r$ is 
 Suppose you have a snapshot of a turbulent flow, and want to know how strongly the field varies over a distance $r$. The direct approach is to take every pair of cells, compare the two values, and average the result over all pairs with the same separation. A periodic grid with $N$ cells along each axis has $N^3$ cells, and since each cell can be paired with every other, the number of pairs is
 \begin{align}
     N_\mathrm{all}
-        = \frac{N^3 \rbrac{N^3 - 1}}{2}
+        \equiv \frac{N^3 \rbrac{N^3 - 1}}{2}
         \approx \frac{N^6}{2}
     . \label{eqn:problem:num-pairs}
 \end{align}
 For $N = 512$ this is $9 \times 10^{15}$ pairs, which would take almost $300$ years at a million pairs per second; doubling $N$ then makes it $64$ times worse.
 
-There is an exact shortcut for some statistics. On a periodic grid, a fast Fourier transform (FFT) gives the average of a product of two fields at every separation at once, and so it gives every statistic that can be expanded into such products. At second order, this is \cref{eqn:second-order:relation}. At fourth order, writing $\varphi$ and $\varphi'$ for the values at the two coordinates, it is
+There is an exact shortcut for some statistics. On a periodic grid, a fast Fourier transform (FFT) gives the average of a product of two fields at every separation at once, and so it gives every statistic that can be expanded into such products. At second order, this is \cref{eqn:second-order:relation}. At fourth order it is
 \begin{align}
     S[r, 4]
-        = 2 \aveAll{\varphi^4}
-            - 8 \aveAll{\varphi^3 \, \varphi'}
-            + 6 \aveAll{\varphi^2 \, \varphi'^2}
+        = 2 \aveAll{\varphi[\mVector{x}]^4}
+            - 8 \aveAll{\varphi[\mVector{x}]^3 \, \varphi[\mVector{x} + \mVector{r}]}
+            + 6 \aveAll{\varphi[\mVector{x}]^2 \, \varphi[\mVector{x} + \mVector{r}]^2}
         , \label{eqn:problem:fourth-order}
 \end{align}
-and similar expansions exist for every even order. At small $r$ the terms nearly cancel, however, and the number of transforms grows with the order, in particular for the parts of a vector field. An absolute value at an odd order, or at an order that is not an integer, has no such expansion.
+where $\varphi$ is a scalar field and the averages are over every pair with the same $r$ (\cref{sec:kernels} defines both), and similar expansions exist for every even order. At small $r$ the terms nearly cancel, however, and the number of transforms grows with the order, in particular for the parts of a vector field. An absolute value at an odd order, or at an order that is not an integer, has no such expansion.
 
 A random sample trades exactness for generality: any function of the two values works, at the price of a statistical error. \Cref{table:methods} compares the three routes. It follows that if you only need second-order statistics on a periodic grid, then an FFT is the better tool, since it has no sampling error; \loki is worth using when you want other orders, several statistics from the same pairs, or an independent check. Sampling also carries over to data without a grid, where an FFT does not, although \loki does not support this yet.
 
@@ -150,17 +150,17 @@ where $\sigma[\varphi]$ is the standard deviation of $\varphi$. The large-$r$ en
 \subsection{Example: a single wave}
 \label{sec:second-order:wave}
 
-A sine wave can be worked out in full, which makes it a good first test of both the maths and the code. Let $\varphi = a \sin[\mVector{k} \cdot \mVector{x}]$, where $a$ is its amplitude and $\mVector{k}$ is its wavevector, with $k \equiv \nbrac{\mVector{k}}$. Writing $\theta \equiv \mVector{k} \cdot \mVector{r}$ for the change in phase between the two coordinates, the increment is
+A sine wave can be worked out in full, which makes it a good first test of both the maths and the code. Let $\varphi = a \sin[\mVector{k} \cdot \mVector{x}]$, where $a$ is its amplitude and $\mVector{k}$ is its wavevector, with $k \equiv \nbrac{\mVector{k}}$. The phase changes by $\mVector{k} \cdot \mVector{r}$ between the two coordinates, so the increment is
 \begin{align}
     \delta\varphi
-        = a \sin\sbrac{\mVector{k} \cdot \mVector{x} + \theta} - a \sin\sbrac{\mVector{k} \cdot \mVector{x}}
-        = 2 a \sin\sbrac{\frac{\theta}{2}} \cos\sbrac{\mVector{k} \cdot \mVector{x} + \frac{\theta}{2}}
+        = a \sin\sbrac{\mVector{k} \cdot \mVector{x} + \mVector{k} \cdot \mVector{r}} - a \sin\sbrac{\mVector{k} \cdot \mVector{x}}
+        = 2 a \sin\sbrac{\frac{\mVector{k} \cdot \mVector{r}}{2}} \cos\sbrac{\mVector{k} \cdot \mVector{x} + \frac{\mVector{k} \cdot \mVector{r}}{2}}
         . \label{eqn:wave:increment}
 \end{align}
-Since $\mAve{\cos\sbrac{\mVector{k} \cdot \mVector{x} + \theta/2}^2}_\mVolume = 1/2$, it follows that
+Since $\mAve{\cos\sbrac{\mVector{k} \cdot \mVector{x} + \mVector{k} \cdot \mVector{r} / 2}^2}_\mVolume = 1/2$, it follows that
 \begin{align}
     \mAve{\rbrac{\delta\varphi}^2}_\mVolume
-        = 2 a^2 \sin\sbrac{\frac{\theta}{2}}^2
+        = 2 a^2 \sin\sbrac{\frac{\mVector{k} \cdot \mVector{r}}{2}}^2
         = a^2 \rbrac{1 - \cos\sbrac{\mVector{k} \cdot \mVector{r}}}
         . \label{eqn:wave:volume-average}
 \end{align}
@@ -244,13 +244,13 @@ The longitudinal structure function is
         \equiv \aveAll{\mAbs{\delta\psi_\tL}^m}
         . \label{eqn:vectors:longitudinal}
 \end{align}
-The perpendicular part is a vector in the plane normal to $\mVectorUnit{r}$, and no direction in this plane is special. The transverse structure function therefore takes one component of it, and averages over which one. If $\phi$ is the angle in the plane between $\delta\mVector{\psi}_\perp$ and the chosen direction, that component is $\nbrac{\delta\mVector{\psi}_\perp} \cos[\phi]$, so
+The perpendicular part is a vector in the plane normal to $\mVectorUnit{r}$, and no direction in this plane is special. The transverse structure function therefore takes one component of it, and averages over which one. If $\theta$ is the angle in the plane between $\delta\mVector{\psi}_\perp$ and the chosen direction, that component is $\nbrac{\delta\mVector{\psi}_\perp} \cos[\theta]$, so
 \begin{align}
     S_\tT[r, m]
-        \equiv \mAve{\mAbs{\cos[\phi]}^m}_\phi \aveAll{\nbrac{\delta\mVector{\psi}_\perp}^m}
+        \equiv \mAve{\mAbs{\cos[\theta]}^m}_\theta \aveAll{\nbrac{\delta\mVector{\psi}_\perp}^m}
         , \label{eqn:vectors:transverse}
 \end{align}
-where $\mAve{\cdot}_\phi$ is an average over a circle. At second order this average is $1/2$. Since the two parts in \cref{eqn:vectors:split} are perpendicular, $\nbrac{\delta\mVector{\psi}}^2 = \delta\psi_\tL^2 + \nbrac{\delta\mVector{\psi}_\perp}^2$, and therefore
+where $\mAve{\cdot}_\theta$ is an average over a circle. At second order this average is $1/2$. Since the two parts in \cref{eqn:vectors:split} are perpendicular, $\nbrac{\delta\mVector{\psi}}^2 = \rbrac{\delta\psi_\tL}^2 + \nbrac{\delta\mVector{\psi}_\perp}^2$, and therefore
 \begin{align}
     S[r, 2]
         = S_\tL[r, 2] + 2 \, S_\tT[r, 2]
@@ -271,9 +271,9 @@ The average over the circle at any order follows from a fact about Gaussian vari
     With $n = 1$, this is the moment of the absolute value of a single component, $\mAve{\mAbs{y_i}^m}_{y_i}$.
 \end{Identity}
 
-To find $\mAve{\mAbs{\cos[\phi]}^m}_\phi$, consider a Gaussian vector in a plane, $n = 2$. One of its components is $y_0 = y \cos[\phi]$, where $\phi$ is uniform and independent of $y$, so $\mAve{\mAbs{y_0}^m}_{y_0} = \mAve{y^m}_y \mAve{\mAbs{\cos[\phi]}^m}_\phi$. Using \cref{identity:gaussian-moments} with $n = 1$ on the left and $n = 2$ on the right,
+To find $\mAve{\mAbs{\cos[\theta]}^m}_\theta$, consider a Gaussian vector in a plane, $n = 2$. One of its components is $y_0 = y \cos[\theta]$, where $\theta$ is uniform and independent of $y$, so $\mAve{\mAbs{y_0}^m}_{y_0} = \mAve{y^m}_y \mAve{\mAbs{\cos[\theta]}^m}_\theta$. Using \cref{identity:gaussian-moments} with $n = 1$ on the left and $n = 2$ on the right,
 \begin{align}
-    \mAve{\mAbs{\cos[\phi]}^m}_\phi
+    \mAve{\mAbs{\cos[\theta]}^m}_\theta
         = \frac{\Gamma\sbrac{(1 + m)/2} \, / \, \Gamma\sbrac{1/2}}{\Gamma\sbrac{(2 + m)/2} \, / \, \Gamma[1]}
         = \frac{\Gamma\sbrac{(m + 1)/2}}{\sqrt{\pi} \; \Gamma\sbrac{m/2 + 1}}
         , \label{eqn:vectors:component-factor}
@@ -326,7 +326,7 @@ The transverse part of a compressive wave is therefore the same as the longitudi
 \subsection{A test for any solenoidal or compressive field}
 \label{sec:vectors:relations}
 
-The two parts of a solenoidal field are not independent, and one can be predicted from the other. To see this for the solenoidal wave, we use $r \, \mdd{}/\mdd{r} = \xi \, \mdd{}/\mdd{\xi}$ and
+The two parts of a solenoidal field are not independent, and one can be predicted from the other. To see this for the solenoidal wave, we use $r \, \mpp{}/\mpp{r} = \xi \, \mdd{}/\mdd{\xi}$ at constant $k$ and
 \begin{align}
     \xi \, \mddFrac{g}{\xi}
         = \frac{\sin[\xi]}{\xi} - 3 \, g[\xi]
@@ -334,7 +334,7 @@ The two parts of a solenoidal field are not independent, and one can be predicte
 \end{align}
 so that differentiating \cref{eqn:vector-wave:longitudinal} gives
 \begin{align}
-    S_\tL[r, 2] + \frac{r}{2} \mddFrac{S_\tL[r, 2]}{r}
+    S_\tL[r, 2] + \frac{r}{2} \mppFrac{S_\tL[r, 2]}{r}
         = a^2 \rbrac{\frac{1}{3} - g[\xi]} + \frac{a^2}{2} \rbrac{3 \, g[\xi] - \frac{\sin[\xi]}{\xi}}
         = a^2 \rbrac{\frac{1}{3} - \frac{\sin[\xi]}{2\xi} + \frac{g[\xi]}{2}}
         , \label{eqn:relations:solenoidal-steps}
@@ -342,13 +342,13 @@ so that differentiating \cref{eqn:vector-wave:longitudinal} gives
 which is \cref{eqn:vector-wave:transverse}. So far this is a statement about one wave. To go from one wave to a field, we need two properties: (i) neither $a$ nor $k$ appears in the relation, so every solenoidal wave satisfies the same one, and (ii) the products of different waves vanish when averaged over the volume (both for waves with different wavevectors, and for the sine and cosine of the same one), so $S_\tL[r, 2]$ and $S_\tT[r, 2]$ of the field are sums over its waves. Since the relation is linear, it then also holds for these sums, and therefore for any solenoidal field in a periodic box,
 \begin{align}
     S_\tT[r, 2]
-        = S_\tL[r, 2] + \frac{r}{2} \mddFrac{S_\tL[r, 2]}{r}
+        = S_\tL[r, 2] + \frac{r}{2} \mppFrac{S_\tL[r, 2]}{r}
         . \label{eqn:relations:solenoidal}
 \end{align}
 The same steps on \cref{eqn:vector-wave:compressive-transverse} give, for any compressive field,
 \begin{align}
     S_\tL[r, 2]
-        = S_\tT[r, 2] + r \, \mddFrac{S_\tT[r, 2]}{r}
+        = S_\tT[r, 2] + r \, \mppFrac{S_\tT[r, 2]}{r}
         . \label{eqn:relations:compressive}
 \end{align}
 
@@ -394,13 +394,13 @@ which is $3$ for $m = 4$, and $15$ for $m = 6$, at every separation. This assume
 
 So far every kernel has used an absolute value. At odd orders, you can instead keep the sign of the longitudinal increment,
 \begin{align}
-    \aveAll{\delta\psi_\tL^3}
+    \aveAll{\rbrac{\delta\psi_\tL}^3}
         = \aveAll{\rbrac{\mVectorUnit{r} \cdot \delta\mVector{\psi}}^3}
         , \label{eqn:orders:signed}
 \end{align}
 which is negative when the two ends mostly approach one another, and positive when they mostly move apart. To see why this is only offered for the longitudinal part, swap the two ends of a pair. Both $\delta\mVector{\psi}$ and $\mVectorUnit{r}$ change sign, so $\delta\psi_\tL$ does not, and its sign has a meaning that does not depend on which end we call $\mVector{x}$. For a scalar field, swapping the ends turns $\delta\varphi$ into $-\delta\varphi$, so the average of $(\delta\varphi)^3$ over all directions is always zero. The same happens to a transverse component once every direction in the plane is included.
 
-A Gaussian field gives zero in \cref{eqn:orders:signed} as well, since $\delta\mVector{\psi}$ and $-\delta\mVector{\psi}$ are equally likely. Turbulence does not; in incompressible, statistically isotropic turbulence, on scales between those of the forcing and of viscosity, $\aveAll{\delta v_\tL^3} = -(4/5) \, \varepsilon \, r$, where $\mVector{v}$ is the velocity and $\varepsilon$ is the specific kinetic energy dissipation rate (the four-fifths law of Kolmogorov 1941). The sign carries the direction of the energy transfer, from large to small scales, and \texttt{keep\_sign=True} measures it. With \texttt{keep\_sign=False} the result is always positive, and this information is lost.
+A Gaussian field gives zero in \cref{eqn:orders:signed} as well, since $\delta\mVector{\psi}$ and $-\delta\mVector{\psi}$ are equally likely. Turbulence does not; in incompressible, statistically isotropic turbulence, on scales between those of the forcing and of viscosity, $\aveAll{\rbrac{\delta v_\tL}^3} = -(4/5) \, \varepsilon \, r$, where $\mVector{v}$ is the velocity and $\varepsilon$ is the specific kinetic energy dissipation rate (the four-fifths law of Kolmogorov 1941). The sign carries the direction of the energy transfer, from large to small scales, and \texttt{keep\_sign=True} measures it. With \texttt{keep\_sign=False} the result is always positive, and this information is lost.
 
 %%%%%%%%%%%%%%%%%%% SAMPLING %%%%%%%%%%%%%%%%%%%
 
@@ -556,13 +556,13 @@ If we drew both cells of every pair uniformly from the grid, almost all pairs wo
 
 It follows that the number of pairs in a bin says nothing about how common its separations are. If you merge two bins afterwards, weight them by the number of separations that each holds on the grid, which is close to proportional to their volume, and not by \texttt{num\_pairs}.
 
-Bins that are evenly spaced in $\ln[r]$ suit power laws, but each one averages over a range of $r$. Let the edges of a bin be $r_\mathrm{min}$ and $q \, r_\mathrm{min}$. If $S[r, m] \propto r^\zeta$ within it, then with $p[r] \propto r^2$ the average over the bin is
+Bins that are evenly spaced in $\ln[r]$ suit power laws, but each one averages over a range of $r$. Let the edges of a bin be $r_\mathrm{min}$ and $q \, r_\mathrm{min}$. If $S[r, m] \propto r^\beta$ within it, then with $p[r] \propto r^2$ the average over the bin is
 \begin{align}
     \frac{\int S[r, m] \, r^2 \, \mdd{r}}{\int r^2 \, \mdd{r}}
-        \propto r_\mathrm{min}^\zeta \, \frac{3}{3 + \zeta} \, \frac{q^{3 + \zeta} - 1}{q^3 - 1}
+        \propto r_\mathrm{min}^\beta \, \frac{3}{3 + \beta} \, \frac{q^{3 + \beta} - 1}{q^3 - 1}
         . \label{eqn:design:bin-average}
 \end{align}
-The factor after $r_\mathrm{min}^\zeta$ is the same for every bin, so a slope measured across bins is not affected. The amplitude is; relative to $S[r, m]$ at the mean separation, with $q = 1.6$, it is $0.2\,\%$ too low for $\zeta = 2/3$, $1.5\,\%$ too high for $\zeta = 2$, and $9\,\%$ too high for $\zeta = 4$. This matters for high orders on scales where the field is smooth. Narrower bins reduce it, until near the grid scale they become too narrow to hold any separation, and \loki refuses them.
+The factor after $r_\mathrm{min}^\beta$ is the same for every bin, so a slope measured across bins is not affected. The amplitude is; relative to $S[r, m]$ at the mean separation, with $q = 1.6$, it is $0.2\,\%$ too low for $\beta = 2/3$, $1.5\,\%$ too high for $\beta = 2$, and $9\,\%$ too high for $\beta = 4$. This matters for high orders on scales where the field is smooth. Narrower bins reduce it, until near the grid scale they become too narrow to hold any separation, and \loki refuses them.
 
 \subsection{Independent pairs}
 \label{sec:design:independent}
@@ -580,10 +580,10 @@ Several kernels can be evaluated on the same pairs, with \texttt{compute\_binned
 \begin{align}
     \sigma\sbrac{\ln\sbrac{\frac{S[r, 4]}{S[r, 2]^2}}}^2
         &= \frac{1}{\npairs} \rbrac{
-            \frac{\sigma\sbrac{\delta\varphi^4}^2}{S[r, 4]^2}
-            + 4 \, \frac{\sigma\sbrac{\delta\varphi^2}^2}{S[r, 2]^2}
+            \frac{\sigma\sbrac{\rbrac{\delta\varphi}^4}^2}{S[r, 4]^2}
+            + 4 \, \frac{\sigma\sbrac{\rbrac{\delta\varphi}^2}^2}{S[r, 2]^2}
             - 4 \, \rbrac{\frac{S[r, 6]}{S[r, 4] \, S[r, 2]} - 1}
-        } \notag \\
+        } \nonumber \\
         &= \frac{1}{\npairs} \rbrac{\frac{32}{3} + 8 - 16}
         = \frac{8}{3 \, \npairs}
         , \label{eqn:design:shared}
@@ -727,7 +727,7 @@ Each exercise changes one line at the top of a script: the first three in \textt
     \item \textbf{Add a background.} Set \texttt{SCALAR\_BACKGROUND = 1.0}. You should see $S[r, 2]$ of the scalar wave stay the same in every digit, and $R$ rise by one, as in \cref{eqn:second-order:background}, to within its error bars. In the smallest bin, the error bar on $R$ also becomes four times larger. In panel (i), the measured $R$ now sits above its dashed line.
     \item \textbf{Turn the solenoidal wave into a compressive one.} Set \texttt{VECTOR\_WAVE\_COMP\_INDEX = 0}, which points $\mVector{a}$ along $\mVector{k}$. You should see that the total does not change at all, while the longitudinal and transverse parts leave their lines in panel (ii). At $r = 0.122$, $S_\tL[r, 2]$ goes from $0.146$ to $0.381$, and $S_\tT[r, 2]$ now takes the value $0.146$, as \cref{eqn:vector-wave:compressive-transverse} predicts. This is also what loading the components in the wrong order would look like.
     \item \textbf{Draw fewer pairs.} Set \texttt{NUM\_PAIRS\_PER\_BIN = 1\_000}. You should see every error bar grow by about $\sqrt{100} = 10$, as in \cref{eqn:sampling:variance}, and the points scatter around the lines by about their error bars.
-    \item \textbf{Fill the box with small structures.} Set \texttt{SPECTRUM\_EXPONENT = 0.0}, which moves power from large structures to small ones. You should see the sampling errors in panel (i) of \cref{fig:blind-spots} stay where they are, while the scatter between fields at the largest separation drops from $14\,\%$ to $0.6\,\%$, which is close to the sampling error of the $10^5$ pairs it was measured with. The box now holds many independent structures of every size that matters, so one snapshot is enough for $S[r, 2]$.
+    \item \textbf{Fill the box with small structures.} Set \texttt{SPECTRUM\_EXPONENT = 0.0}, which moves power from large structures to small ones. You should see the sampling errors in panel (i) of \cref{fig:blind-spots} stay where they are, while the scatter between fields at the largest separation goes from $14\,\%$ to $0.6\,\%$, which is close to the sampling error of the $10^5$ pairs it was measured with. The box now holds many independent structures of every size that matters, so one snapshot is enough for $S[r, 2]$.
 \end{enumerate}
 
 %%%%%%%%%%%%%%%%%%% SUMMARY %%%%%%%%%%%%%%%%%%%
@@ -779,7 +779,7 @@ You can now predict what each kernel returns for a wave, tell a sampling error f
         $S[r, m]$ & structure function & \texttt{StructureFunction} \\
         $S_\tL[r, m]$, $S_\tT[r, m]$ & longitudinal and transverse structure functions & \texttt{Longitudinal...}, \texttt{Transverse...} \\
         $R$ & autocorrelation function & \texttt{Autocorrelation} \\
-        $\mAve{\mAbs{\cos[\phi]}^m}_\phi$ & average over a circle & \texttt{component\_factor} \\
+        $\mAve{\mAbs{\cos[\theta]}^m}_\theta$ & average over a circle & \texttt{component\_factor} \\
         $\npairs$ & number of pairs drawn in each bin & \texttt{num\_pairs\_per\_bin} \\
         $\mAve{\cdot}_\mVolume$, $\aveDir{\cdot}$ & averages over coordinates, and over directions & \\
         $\aveBin{\cdot}$ & average over every pair in a bin & \\
@@ -788,7 +788,7 @@ You can now predict what each kernel returns for a wave, tell a sampling error f
         $\mVector{k}$, $k$, $a$ & wavevector, its magnitude, and the amplitude of a wave & \\
         $\xi$, $\mu$ & $k r$, and the cosine of the angle between $\mVector{k}$ and $\mVector{r}$ & \\
         $\mSpectrum[k]$, $\alpha$ & power spectrum, and its slope in $\mSpectrum \propto k^{-\alpha}$ & \\
-        $\zeta$, $q$ & slope in $S[r, m] \propto r^\zeta$, and the ratio of the edges of a bin & \\
+        $\beta$, $q$ & slope in $S[r, m] \propto r^\beta$, and the ratio of the edges of a bin & \\
         $N$, $L$ & number of cells along an axis, and the shortest side of the box & \\
         \bottomrule
     \end{tabular}

@@ -9,6 +9,8 @@
 %% === CALCULUS
 \newcommand{\mdd}[1]{\mathrm{d} #1}
 \newcommand{\mddFrac}[2]{\frac{\mdd{#1}}{\mdd{#2}}}
+\newcommand{\mpp}[1]{\partial #1}
+\newcommand{\mppFrac}[2]{\frac{\mpp{#1}}{\mpp{#2}}}
 \newcommand{\mGrad}[1]{\mVector{\nabla} #1} % gradient
 
 %% === VECTORS
@@ -25,7 +27,7 @@
 \newcommand{\aveAll}[1]{\mAve{#1}_{\mVolume,\,\mVectorUnit{r}}} % over coordinates and directions
 \newcommand{\aveDir}[1]{\mAve{#1}_{\mVectorUnit{r}}} % over directions
 \newcommand{\aveBin}[1]{\mAve{#1}_\mathrm{bin}} % over every pair in a bin
-\newcommand{\avePairs}[1]{\mAve{#1}_{\npairs}} % over the drawn pairs
+\newcommand{\avePairs}[1]{\mAve{#1}_\mathrm{pairs}} % over the drawn pairs
 
 %% === TEXT
 \newcommand{\loki}{\texttt{loki}\xspace}
