@@ -137,7 +137,7 @@ class TestSineWaveStructureFunction:
         binned_statistic = None
         for num_pairs in self.num_pairs_to_test:
             binned_statistic = compute_statistics.compute_binned_statistic(
-                sfield_3d=sfield_3d,
+                field_3d=sfield_3d,
                 kernel=kernel_types.StructureFunction(order=2.0),
                 separation_bins=separation_bins,
                 num_pairs_per_bin=num_pairs,

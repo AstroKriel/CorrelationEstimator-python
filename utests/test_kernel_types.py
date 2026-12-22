@@ -37,6 +37,18 @@ class TestStructureFunction_Evaluation(unittest.TestCase):
                     expected_values,
                 )
 
+    def test_vector_difference_is_measured_by_its_magnitude(
+        self,
+    ):
+        point_values = numpy.zeros((2, 3, 1))
+        point_values[1, :, 0] = [1.0, -2.0, 2.0]
+        structure_function = kernel_types.StructureFunction(order=2.0)
+        kernel_values = structure_function.evaluate(
+            point_values=point_values,
+            separations=numpy.ones((1, 3, 1)),
+        )
+        numpy.testing.assert_allclose(kernel_values, [9.0])
+
 
 class TestStructureFunction_Validation(unittest.TestCase):
 

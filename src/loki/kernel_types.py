@@ -47,12 +47,29 @@ class Kernel(ABC):
         Parameters
         ---
         - `point_values`:
-            Shape (num_points, num_sets) for a scalar field; the base point comes first.
+            Shape (num_points, num_sets) for a scalar field and (num_points, 3, num_sets) for a vector field; the
+            base point comes first.
 
         - `separations`:
             Vectors from the base point to each other point; shape (num_points - 1, 3, num_sets).
         """
         ...
+
+
+##
+## === INPUT VALIDATION
+##
+
+
+def _ensure_positive_order(
+    order: float,
+) -> None:
+    validate_types.ensure_finite_float(
+        param=order,
+        param_name="<order>",
+        require_positive=True,
+        allow_zero=False,
+    )
 
 
 ##
@@ -63,7 +80,7 @@ class Kernel(ABC):
 @dataclass(frozen=True)
 class StructureFunction(Kernel):
     """
-    `|f(x + r) - f(x)|^order`.
+    `|f(x + r) - f(x)|^order`; for a vector field, `|.|` is the magnitude of the difference vector.
 
     Fields
     ---
@@ -72,18 +89,16 @@ class StructureFunction(Kernel):
     """
 
     num_points: ClassVar[int] = 2
-    valid_field_types: ClassVar[tuple[type, ...]] = (field_models.ScalarField_3D, )
+    valid_field_types: ClassVar[tuple[type, ...]] = (
+        field_models.ScalarField_3D,
+        field_models.VectorField_3D,
+    )
     order: float
 
     def __post_init__(
         self,
     ) -> None:
-        validate_types.ensure_finite_float(
-            param=self.order,
-            param_name="<order>",
-            require_positive=True,
-            allow_zero=False,
-        )
+        _ensure_positive_order(self.order)
 
     def evaluate(
         self,
@@ -92,7 +107,17 @@ class StructureFunction(Kernel):
         separations: NDArray[Any],
     ) -> NDArray[Any]:
         _ = separations  # only needed by kernels that depend on direction
-        return numpy.abs(point_values[1] - point_values[0])**self.order
+        differences = point_values[1] - point_values[0]
+        if differences.ndim == 1:
+            difference_magnitudes = numpy.abs(differences)
+        else:
+            difference_magnitudes = numpy.sqrt(
+                numpy.sum(
+                    differences**2,
+                    axis=0,
+                ),
+            )
+        return difference_magnitudes**self.order
 
 
 ## } MODULE

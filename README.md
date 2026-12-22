@@ -33,7 +33,7 @@ sfield_3d = generate_fields.generate_powerlaw_random_3d_sfield(
     latex_label="q",
 )
 binned_statistic = compute_statistics.compute_binned_statistic(
-    sfield_3d=sfield_3d,
+    field_3d=sfield_3d,
     kernel=kernel_types.StructureFunction(order=2.0),
     separation_bins=separation_bin_types.create_log_separation_bins(
         min_separation=1 / 64,

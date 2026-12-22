@@ -106,25 +106,34 @@ class PointSets_3D:
 ##
 
 
-def extract_sfield_values(
+def extract_field_values(
     *,
-    sfield_3d: field_models.ScalarField_3D,
+    field_3d: field_models.ScalarField_3D | field_models.VectorField_3D,
     point_sets_3d: PointSets_3D,
 ) -> NDArray[Any]:
-    """Extract the value of `sfield_3d` at every point of every set; shape (num_points, num_sets)."""
-    sarray_3d = field_models.extract_3d_sarray(
-        sfield_3d=sfield_3d,
-        param_name="<sfield_3d>",
-    )
-    if sfield_3d.domain != point_sets_3d.uniform_grid_domain_3d:
-        raise ValueError("`<sfield_3d>.domain` must match the domain that `<point_sets_3d>` were drawn on.")
-    resolution = numpy.array(sfield_3d.domain.resolution)
-    base_values = sarray_3d[tuple(point_sets_3d.base_cells)]
-    values_per_point = [base_values]
+    """
+    Extract the value of `field_3d` at every point of every set.
+
+    The shape is (num_points, num_sets) for a scalar field, and (num_points, 3, num_sets) for a vector field.
+    """
+    if isinstance(field_3d, field_models.VectorField_3D):
+        farray_3d = field_models.extract_3d_varray(
+            vfield_3d=field_3d,
+            param_name="<field_3d>",
+        )
+    else:
+        farray_3d = field_models.extract_3d_sarray(
+            sfield_3d=field_3d,
+            param_name="<field_3d>",
+        )
+    if field_3d.domain != point_sets_3d.uniform_grid_domain_3d:
+        raise ValueError("`<field_3d>.domain` must match the domain that `<point_sets_3d>` were drawn on.")
+    resolution = numpy.array(field_3d.domain.resolution)
+    values_per_point = [farray_3d[(..., *point_sets_3d.base_cells)]]
     for cell_offset in point_sets_3d.cell_offsets:
         ## wrap across the periodic faces
         point_cells = (point_sets_3d.base_cells + cell_offset) % resolution[:, None]
-        values_per_point.append(sarray_3d[tuple(point_cells)])
+        values_per_point.append(farray_3d[(..., *point_cells)])
     return numpy.stack(values_per_point)
 
 
