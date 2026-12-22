@@ -5,8 +5,8 @@
 ## Getting set up
 
 ```bash
-git clone git@github.com:AstroKriel/CorrelationEstimator-python.git loki  # clone and rename
-cd loki
+git clone git@github.com:AstroKriel/CorrelationEstimator-python.git
+cd CorrelationEstimator-python
 uv sync
 ```
 
