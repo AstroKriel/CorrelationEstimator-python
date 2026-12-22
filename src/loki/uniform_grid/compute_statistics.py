@@ -13,6 +13,7 @@ import numpy
 from numpy.typing import NDArray
 
 ## personal (remote)
+from huginn import manage_log
 from jormi.ww_fields.uniform_grid.fields_3d import field_models
 from jormi.ww_validation import validate_types
 
@@ -26,6 +27,10 @@ from loki.uniform_grid import draw_point_sets, point_set_types
 
 ## most pairs held in memory at once, across all bins
 _MAX_PAIRS_PER_BATCH: int = 2**20
+
+## calibrated on distributions with a known mean, from 100 to 100,000 pairs: it flags most runs of the cases where
+## the mean is missed by over 3 standard errors too often, and few runs of the others
+DEFAULT_MAX_VARIANCE_SHARE: float = 0.1
 
 ##
 ## === DATA TYPES
@@ -47,7 +52,11 @@ class BinnedStatistic:
 
     - `standard_errors`:
         Sampling error on `values`: how far they are expected to be from the result of using every pair in this
-        one field. It does not include the variation between different realisations of the field.
+        one field. It does not include the variation between different realisations of the field. In a bin that
+        one pair dominates, it can be far too small; see `find_dominated_bins`.
+
+    - `largest_variance_shares`:
+        Share of the variance of each bin that comes from its most extreme pair.
     """
 
     kernel: kernel_types.Kernel
@@ -56,6 +65,18 @@ class BinnedStatistic:
     mean_separations: NDArray[Any]
     values: NDArray[Any]
     standard_errors: NDArray[Any]
+    largest_variance_shares: NDArray[Any]
+
+    def find_dominated_bins(
+        self,
+        max_variance_share: float = DEFAULT_MAX_VARIANCE_SHARE,
+    ) -> NDArray[numpy.bool_]:
+        """
+        Return a mask of the bins where one pair holds more than `max_variance_share` of the variance.
+
+        The value and standard error of such a bin depend on whether its few extreme pairs were drawn.
+        """
+        return self.largest_variance_shares > max_variance_share
 
 
 ##
@@ -156,6 +177,28 @@ def _split_into_batches(
     return batch_sizes
 
 
+def _warn_about_dominated_bins(
+    binned_statistic: BinnedStatistic,
+) -> None:
+    is_dominated = binned_statistic.find_dominated_bins()
+    num_dominated_bins = int(numpy.sum(is_dominated))
+    if num_dominated_bins > 0:
+        dominated_separations = binned_statistic.mean_separations[is_dominated]
+        manage_log.log_outcome(
+            f"{num_dominated_bins} of {is_dominated.size} bins depend on a few extreme pairs, so their error bars"
+            " may be far too small; draw more pairs, or compare several seeds.",
+            status=manage_log.OutcomeStatus.WARNING,
+            items={
+                "kernel":
+                repr(binned_statistic.kernel),
+                "separations":
+                f"{dominated_separations[0]:.4g} to {dominated_separations[-1]:.4g}",
+                "largest share of the variance from one pair":
+                f"{numpy.max(binned_statistic.largest_variance_shares):.2f}",
+            },
+        )
+
+
 def compute_binned_statistics(
     *,
     field_3d: field_models.ScalarField_3D | field_models.VectorField_3D,
@@ -163,12 +206,14 @@ def compute_binned_statistics(
     separation_bins: separation_bin_types.SeparationBins,
     num_pairs_per_bin: int,
     seed: int,
+    verbose: bool = True,
 ) -> list[BinnedStatistic]:
     """
     Compute the mean of each of `kernels` over the same pairs of points, as a function of their separation.
 
     The statistics come in the order of `kernels`, and each equals what `compute_binned_statistic` gives for the
-    same `seed`. Since they share their pairs, their sampling errors are correlated.
+    same `seed`. Since they share their pairs, their sampling errors are correlated. With `verbose`, a warning
+    names the bins that a few extreme pairs dominate.
     """
     _ensure_kernels_accept_field(
         kernels=kernels,
@@ -192,11 +237,7 @@ def compute_binned_statistics(
         param_name="<seed>",
     )
     random_generator = numpy.random.default_rng(seed)
-    empty_binned_sums = binned_sum_types.BinnedSums(
-        counts=numpy.zeros(separation_bins.num_bins, dtype=numpy.int64),
-        sums=numpy.zeros(separation_bins.num_bins),
-        sums_of_squares=numpy.zeros(separation_bins.num_bins),
-    )
+    empty_binned_sums = binned_sum_types.create_empty_binned_sums(separation_bins.num_bins)
     binned_sums_per_kernel = [empty_binned_sums for _ in kernels]
     separation_binned_sums = empty_binned_sums
     batch_sizes = _split_into_batches(
@@ -223,7 +264,7 @@ def compute_binned_statistics(
             )
         ]
         separation_binned_sums = separation_binned_sums.merge(batch_separation_binned_sums)
-    return [
+    binned_statistics = [
         BinnedStatistic(
             kernel=_kernel,
             separation_bins=separation_bins,
@@ -231,11 +272,16 @@ def compute_binned_statistics(
             mean_separations=separation_binned_sums.compute_means(),
             values=_binned_sums.compute_means(),
             standard_errors=_binned_sums.compute_standard_errors(),
+            largest_variance_shares=_binned_sums.compute_largest_variance_shares(),
         ) for _kernel, _binned_sums in zip(
             kernels,
             binned_sums_per_kernel,
         )
     ]
+    if verbose:
+        for binned_statistic in binned_statistics:
+            _warn_about_dominated_bins(binned_statistic)
+    return binned_statistics
 
 
 def compute_binned_statistic(
@@ -245,12 +291,14 @@ def compute_binned_statistic(
     separation_bins: separation_bin_types.SeparationBins,
     num_pairs_per_bin: int,
     seed: int,
+    verbose: bool = True,
 ) -> BinnedStatistic:
     """
     Compute the mean of `kernel` over pairs of points, as a function of their separation.
 
     The same `seed` gives the same result. The cost depends on the number of pairs, not on the resolution. For
-    several kernels on one field, `compute_binned_statistics` draws the pairs only once.
+    several kernels on one field, `compute_binned_statistics` draws the pairs only once. With `verbose`, a warning
+    names the bins that a few extreme pairs dominate.
     """
     binned_statistics = compute_binned_statistics(
         field_3d=field_3d,
@@ -258,6 +306,7 @@ def compute_binned_statistic(
         separation_bins=separation_bins,
         num_pairs_per_bin=num_pairs_per_bin,
         seed=seed,
+        verbose=verbose,
     )
     return binned_statistics[0]
 

@@ -291,7 +291,13 @@ class TestComputeBinnedStatistics_SharedPairs(unittest.TestCase):
                     num_pairs_per_bin=2500,
                     seed=1,
                 )
-                for array_name in ("num_pairs", "mean_separations", "values", "standard_errors"):
+                for array_name in (
+                        "num_pairs",
+                        "mean_separations",
+                        "values",
+                        "standard_errors",
+                        "largest_variance_shares",
+                ):
                     with self.subTest(
                             kernel=kernel,
                             array_name=array_name,
@@ -347,6 +353,81 @@ class TestComputeBinnedStatistics_SharedPairs(unittest.TestCase):
                 num_pairs_per_bin=100,
                 seed=1,
             )
+
+
+class TestComputeBinnedStatistic_DominatedBins(unittest.TestCase):
+
+    def _compute_structure_function(
+        self,
+        *,
+        field_is_intermittent: bool,
+        verbose: bool,
+    ) -> compute_statistics.BinnedStatistic:
+        """Compute the sixth order of an intermittent field from few pairs, or the second of a Gaussian field from many."""
+        sarray_3d = numpy.random.default_rng(5).normal(size=(_NUM_CELLS, _NUM_CELLS, _NUM_CELLS))
+        order = 2.0
+        num_pairs_per_bin = 20_000
+        if field_is_intermittent:
+            ## the exponential makes a few values very large
+            sarray_3d = numpy.exp(2.0 * sarray_3d)
+            order = 6.0
+            num_pairs_per_bin = 500
+        return compute_statistics.compute_binned_statistic(
+            field_3d=field_models.ScalarField_3D.from_3d_sarray(
+                sarray_3d=sarray_3d,
+                uniform_grid_domain_3d=_make_domain(),
+                field_name="q",
+                latex_label="q",
+            ),
+            kernel=kernel_types.StructureFunction(order=order),
+            separation_bins=_BINS,
+            num_pairs_per_bin=num_pairs_per_bin,
+            seed=1,
+            verbose=verbose,
+        )
+
+    def test_only_the_intermittent_field_is_flagged(
+        self,
+    ):
+        for field_is_intermittent in (False, True):
+            with self.subTest(field_is_intermittent=field_is_intermittent):
+                binned_statistic = self._compute_structure_function(
+                    field_is_intermittent=field_is_intermittent,
+                    verbose=False,
+                )
+                numpy.testing.assert_array_equal(
+                    binned_statistic.find_dominated_bins(),
+                    field_is_intermittent,
+                )
+
+    def test_cutoff_can_be_changed(
+        self,
+    ):
+        binned_statistic = self._compute_structure_function(
+            field_is_intermittent=True,
+            verbose=False,
+        )
+        self.assertFalse(numpy.any(binned_statistic.find_dominated_bins(max_variance_share=1.0)))
+
+    def test_warning_is_logged_only_when_bins_are_dominated_and_verbose(
+        self,
+    ):
+        for field_is_intermittent, verbose, num_expected_warnings in (
+            (True, True, 1),
+            (True, False, 0),
+            (False, True, 0),
+        ):
+            with self.subTest(
+                    field_is_intermittent=field_is_intermittent,
+                    verbose=verbose,
+            ):
+                with mock.patch(
+                        "loki.uniform_grid.compute_statistics.manage_log.log_outcome", ) as log_outcome_mock:
+                    self._compute_structure_function(
+                        field_is_intermittent=field_is_intermittent,
+                        verbose=verbose,
+                    )
+                self.assertEqual(log_outcome_mock.call_count, num_expected_warnings)
 
 
 class TestComputeBinnedStatistic_Batches(unittest.TestCase):

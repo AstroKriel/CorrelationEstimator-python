@@ -1,11 +1,11 @@
-# CorrelationSampler-python (`loki`; trickster brother of Thor)
+# CorrelationEstimator-python (`loki`; trickster brother of Thor)
 
 `loki` computes correlation statistics of a field by sampling sets of points, so the cost depends on how many sets you draw and not on the resolution of the field. It takes [jormi](https://github.com/AstroKriel/PythonHelpers) fields as input. So far it computes structure functions of scalar and vector fields on periodic 3D uniform grids, from pairs of points; sets of more points will follow. It is the Python pilot for `thor`, the Julia version.
 
 ## Getting set up
 
 ```bash
-git clone git@github.com:AstroKriel/CorrelationSampler-python.git loki  # clone and rename
+git clone git@github.com:AstroKriel/CorrelationEstimator-python.git loki  # clone and rename
 cd loki
 uv sync
 ```
@@ -82,6 +82,8 @@ Separations stop at half the shortest side of the box, because the domain is per
 > **Note:** within a few cells, only a handful of directions exist on the grid, so a longitudinal structure function differs there from its average over every direction.
 
 > **Note:** `standard_errors` is the error from sampling pairs instead of using all of them. It does not include how much the statistic varies between snapshots or realisations.
+
+At high orders, or with few pairs, a handful of extreme pairs can hold most of the variance in a bin. Its error bar then depends on whether those pairs were drawn, and can be far too small. `loki` logs a warning when one pair holds more than 10 % of the variance of a bin; `binned_statistic.find_dominated_bins()` returns a mask of those bins, and `verbose=False` silences the warning.
 
 ## Running the tests
 
