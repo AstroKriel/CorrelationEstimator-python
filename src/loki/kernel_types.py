@@ -47,12 +47,29 @@ class Kernel(ABC):
         Parameters
         ---
         - `point_values`:
-            Shape (num_points, num_sets) for a scalar field; the base point comes first.
+            Shape (num_points, num_sets) for a scalar field and (num_points, 3, num_sets) for a vector field; the
+            base point comes first.
 
         - `separations`:
             Vectors from the base point to each other point; shape (num_points - 1, 3, num_sets).
         """
         ...
+
+
+##
+## === INPUT VALIDATION
+##
+
+
+def _ensure_positive_order(
+    order: float,
+) -> None:
+    validate_types.ensure_finite_float(
+        param=order,
+        param_name="<order>",
+        require_positive=True,
+        allow_zero=False,
+    )
 
 
 ##
@@ -63,7 +80,7 @@ class Kernel(ABC):
 @dataclass(frozen=True)
 class StructureFunction(Kernel):
     """
-    `|f(x + r) - f(x)|^order`.
+    `|f(x + r) - f(x)|^order`; for a vector field, `|.|` is the magnitude of the difference vector.
 
     Fields
     ---
@@ -72,18 +89,16 @@ class StructureFunction(Kernel):
     """
 
     num_points: ClassVar[int] = 2
-    valid_field_types: ClassVar[tuple[type, ...]] = (field_models.ScalarField_3D, )
+    valid_field_types: ClassVar[tuple[type, ...]] = (
+        field_models.ScalarField_3D,
+        field_models.VectorField_3D,
+    )
     order: float
 
     def __post_init__(
         self,
     ) -> None:
-        validate_types.ensure_finite_float(
-            param=self.order,
-            param_name="<order>",
-            require_positive=True,
-            allow_zero=False,
-        )
+        _ensure_positive_order(self.order)
 
     def evaluate(
         self,
@@ -92,7 +107,74 @@ class StructureFunction(Kernel):
         separations: NDArray[Any],
     ) -> NDArray[Any]:
         _ = separations  # only needed by kernels that depend on direction
-        return numpy.abs(point_values[1] - point_values[0])**self.order
+        differences = point_values[1] - point_values[0]
+        if differences.ndim == 1:
+            difference_magnitudes = numpy.abs(differences)
+        else:
+            difference_magnitudes = numpy.sqrt(
+                numpy.sum(
+                    differences**2,
+                    axis=0,
+                ),
+            )
+        return difference_magnitudes**self.order
+
+
+@dataclass(frozen=True)
+class LongitudinalStructureFunction(Kernel):
+    """
+    `(df_r)^order` or `|df_r|^order`, with `df_r = (f_i(x + r) - f_i(x)) r_i / |r|` the difference along `r_i`.
+
+    Fields
+    ---
+    - `order`:
+        Positive; must be an integer when `keep_sign` is `True`.
+
+    - `keep_sign`:
+        Whether to raise `df_r` itself to the power, instead of `|df_r|`. The two only differ for odd orders,
+        where keeping the sign lets compression and expansion cancel, as in the 4/5 law of Kolmogorov.
+    """
+
+    num_points: ClassVar[int] = 2
+    valid_field_types: ClassVar[tuple[type, ...]] = (field_models.VectorField_3D, )
+    order: float
+    keep_sign: bool
+
+    def __post_init__(
+        self,
+    ) -> None:
+        _ensure_positive_order(self.order)
+        validate_types.ensure_type(
+            param=self.keep_sign,
+            valid_types=bool,
+            param_name="<keep_sign>",
+        )
+        order_is_integer = float(self.order).is_integer()
+        if self.keep_sign and not order_is_integer:
+            raise ValueError(
+                f"`<order>` must be an integer when `<keep_sign>` is `True`; got `{self.order}`.",
+            )
+
+    def evaluate(
+        self,
+        *,
+        point_values: NDArray[Any],
+        separations: NDArray[Any],
+    ) -> NDArray[Any]:
+        differences = point_values[1] - point_values[0]
+        separation_vectors = separations[0]
+        separation_magnitudes = numpy.sqrt(
+            numpy.sum(
+                separation_vectors**2,
+                axis=0,
+            ),
+        )
+        ## df_r = df_i r_i / |r|
+        longitudinal_differences = numpy.sum(differences * separation_vectors, axis=0) / separation_magnitudes
+        if self.keep_sign:
+            return longitudinal_differences**int(self.order)
+        else:
+            return numpy.abs(longitudinal_differences)**self.order
 
 
 ## } MODULE

@@ -62,7 +62,7 @@ class BinnedStatistic:
 def _ensure_kernel_accepts_field(
     *,
     kernel: kernel_types.Kernel,
-    sfield_3d: field_models.ScalarField_3D,
+    field_3d: field_models.ScalarField_3D | field_models.VectorField_3D,
 ) -> None:
     validate_types.ensure_type(
         param=kernel,
@@ -70,9 +70,9 @@ def _ensure_kernel_accepts_field(
         param_name="<kernel>",
     )
     validate_types.ensure_type(
-        param=sfield_3d,
+        param=field_3d,
         valid_types=kernel.valid_field_types,
-        param_name="<sfield_3d>",
+        param_name="<field_3d>",
     )
     if kernel.num_points != 2:
         raise ValueError(f"`<kernel>` must compare 2 points; got `{kernel.num_points}`.")
@@ -85,15 +85,15 @@ def _ensure_kernel_accepts_field(
 
 def _compute_batch_binned_sums(
     *,
-    sfield_3d: field_models.ScalarField_3D,
+    field_3d: field_models.ScalarField_3D | field_models.VectorField_3D,
     kernel: kernel_types.Kernel,
     separation_bins: separation_bin_types.SeparationBins,
     point_sets_3d: point_set_types.PointSets_3D,
 ) -> tuple[binned_sum_types.BinnedSums, binned_sum_types.BinnedSums]:
     """Compute the sums of the kernel values and of the separation magnitudes, in that order."""
     ## promote here, where differences are taken; the field keeps its own precision
-    point_values = point_set_types.extract_sfield_values(
-        sfield_3d=sfield_3d,
+    point_values = point_set_types.extract_field_values(
+        field_3d=field_3d,
         point_sets_3d=point_sets_3d,
     ).astype(numpy.float64)
     kernel_values = kernel.evaluate(
@@ -131,7 +131,7 @@ def _split_into_batches(
 
 def compute_binned_statistic(
     *,
-    sfield_3d: field_models.ScalarField_3D,
+    field_3d: field_models.ScalarField_3D | field_models.VectorField_3D,
     kernel: kernel_types.Kernel,
     separation_bins: separation_bin_types.SeparationBins,
     num_pairs_per_bin: int,
@@ -144,7 +144,7 @@ def compute_binned_statistic(
     """
     _ensure_kernel_accepts_field(
         kernel=kernel,
-        sfield_3d=sfield_3d,
+        field_3d=field_3d,
     )
     validate_types.ensure_type(
         param=separation_bins,
@@ -177,13 +177,13 @@ def compute_binned_statistic(
     )
     for batch_size in batch_sizes:
         point_sets_3d = draw_point_sets.draw_pairs(
-            uniform_grid_domain_3d=sfield_3d.domain,
+            uniform_grid_domain_3d=field_3d.domain,
             separation_bins=separation_bins,
             num_pairs_per_bin=batch_size,
             random_generator=random_generator,
         )
         batch_kernel_binned_sums, batch_separation_binned_sums = _compute_batch_binned_sums(
-            sfield_3d=sfield_3d,
+            field_3d=field_3d,
             kernel=kernel,
             separation_bins=separation_bins,
             point_sets_3d=point_sets_3d,

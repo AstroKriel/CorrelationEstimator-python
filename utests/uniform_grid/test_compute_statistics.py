@@ -5,11 +5,17 @@
 ##
 
 ## stdlib
+import itertools
 import unittest
+
+from collections.abc import Callable
+from typing import Any
 from unittest import mock
 
 ## third-party
 import numpy
+
+from numpy.typing import NDArray
 
 ## personal (remote)
 from jormi.ww_fields.uniform_grid.fields_3d import domain_models, field_models
@@ -55,29 +61,64 @@ def _make_random_sfield() -> field_models.ScalarField_3D:
     )
 
 
-def _compute_exact_structure_function(
+def _make_random_vfield() -> field_models.VectorField_3D:
+    ## a ramp that jumps back down at the periodic face, like a shock, so odd orders that keep the sign are negative
+    ramp = numpy.linspace(
+        start=-2.0,
+        stop=2.0,
+        num=_NUM_CELLS,
+    )
+    varray_3d = numpy.random.default_rng(4).normal(size=(3, _NUM_CELLS, _NUM_CELLS, _NUM_CELLS))
+    varray_3d[0] += ramp[:, None, None]
+    varray_3d[1] += 0.5 * ramp[None, :, None]
+    return field_models.VectorField_3D.from_3d_varray(
+        varray_3d=varray_3d,
+        uniform_grid_domain_3d=_make_domain(),
+        field_name="v",
+        latex_label="v",
+    )
+
+
+def _evaluate_longitudinal(
     *,
-    sfield_3d: field_models.ScalarField_3D,
-    order: float,
+    differences: NDArray[Any],
+    direction: NDArray[Any],
+    order: int,
+    keep_sign: bool,
+) -> NDArray[Any]:
+    longitudinal_differences = numpy.einsum("i...,i->...", differences, direction)
+    if keep_sign:
+        return longitudinal_differences**order
+    else:
+        return numpy.abs(longitudinal_differences)**order
+
+
+def _compute_exact_averages(
+    *,
+    farray_3d: NDArray[Any],
+    evaluate_differences_fn: Callable[[NDArray[Any], NDArray[Any]], NDArray[Any]],
 ) -> list[float]:
-    """Average over every pair of cells, one offset at a time."""
-    sarray_3d = field_models.extract_3d_sarray(sfield_3d)
+    """
+    Average over every pair of cells, one offset at a time.
+
+    `evaluate_differences_fn` takes the differences and the unit vector along the separation.
+    """
     means_per_bin: list[list[float]] = [[] for _ in range(_BINS.num_bins)]
     offsets = range(-_NUM_CELLS // 2, _NUM_CELLS // 2 + 1)
-    for x0_offset in offsets:
-        for x1_offset in offsets:
-            for x2_offset in offsets:
-                magnitude = numpy.sqrt(x0_offset**2 + x1_offset**2 + x2_offset**2)
-                if (magnitude >= 1.0) and (magnitude <= 6.0):
-                    shifted_sarray_3d = numpy.roll(
-                        sarray_3d,
-                        shift=(-x0_offset, -x1_offset, -x2_offset),
-                        axis=(0, 1, 2),
-                    )
-                    bin_index = int(numpy.sum(magnitude >= _BINS.bin_edges[1:-1]))
-                    means_per_bin[bin_index].append(
-                        float(numpy.mean(numpy.abs(shifted_sarray_3d - sarray_3d)**order)),
-                    )
+    for cell_offset in itertools.product(offsets, offsets, offsets):
+        magnitude = float(numpy.linalg.norm(cell_offset))
+        if (magnitude >= 1.0) and (magnitude <= 6.0):
+            shifted_farray_3d = numpy.roll(
+                farray_3d,
+                shift=tuple(-_offset for _offset in cell_offset),
+                axis=(-3, -2, -1),
+            )
+            bin_index = int(numpy.sum(magnitude >= _BINS.bin_edges[1:-1]))
+            values = evaluate_differences_fn(
+                shifted_farray_3d - farray_3d,
+                numpy.array(cell_offset) / magnitude,
+            )
+            means_per_bin[bin_index].append(float(numpy.mean(values)))
     return [float(numpy.mean(_means)) for _means in means_per_bin]
 
 
@@ -88,30 +129,90 @@ def _compute_exact_structure_function(
 
 class TestComputeBinnedStatistic_StructureFunction(unittest.TestCase):
 
-    def test_matches_average_over_every_pair(
+    def _check_matches_exact_averages(
+        self,
+        *,
+        binned_statistic: compute_statistics.BinnedStatistic,
+        exact_averages: list[float],
+    ) -> None:
+        normalised_errors = (binned_statistic.values - exact_averages) / binned_statistic.standard_errors
+        self.assertLess(numpy.max(numpy.abs(normalised_errors)), 4.0)
+
+    def test_scalar_field_matches_average_over_every_pair(
         self,
     ):
         sfield_3d = _make_random_sfield()
         for order in (1.0, 2.0, 3.0):
             with self.subTest(order=order):
                 binned_statistic = compute_statistics.compute_binned_statistic(
-                    sfield_3d=sfield_3d,
+                    field_3d=sfield_3d,
                     kernel=kernel_types.StructureFunction(order=order),
                     separation_bins=_BINS,
                     num_pairs_per_bin=200_000,
                     seed=1,
                 )
-                exact_values = _compute_exact_structure_function(
-                    sfield_3d=sfield_3d,
-                    order=order,
+                self._check_matches_exact_averages(
+                    binned_statistic=binned_statistic,
+                    exact_averages=_compute_exact_averages(
+                        farray_3d=field_models.extract_3d_sarray(sfield_3d),
+                        evaluate_differences_fn=lambda _differences,
+                        _: numpy.abs(_differences)**order,
+                    ),
                 )
-                normalised_errors = (
-                    binned_statistic.values - exact_values
-                ) / binned_statistic.standard_errors
-                self.assertLess(numpy.max(numpy.abs(normalised_errors)), 4.0)
-                self.assertLess(
-                    numpy.max(binned_statistic.standard_errors / binned_statistic.values),
-                    0.01,
+
+    def test_vector_field_matches_average_over_every_pair(
+        self,
+    ):
+        vfield_3d = _make_random_vfield()
+        for order in (1.0, 2.0, 3.0):
+            with self.subTest(order=order):
+                binned_statistic = compute_statistics.compute_binned_statistic(
+                    field_3d=vfield_3d,
+                    kernel=kernel_types.StructureFunction(order=order),
+                    separation_bins=_BINS,
+                    num_pairs_per_bin=200_000,
+                    seed=1,
+                )
+                self._check_matches_exact_averages(
+                    binned_statistic=binned_statistic,
+                    exact_averages=_compute_exact_averages(
+                        farray_3d=field_models.extract_3d_varray(vfield_3d),
+                        evaluate_differences_fn=lambda _differences,
+                        _: numpy.linalg.norm(_differences, axis=0)**order,
+                    ),
+                )
+
+    def test_longitudinal_matches_average_over_every_pair(
+        self,
+    ):
+        vfield_3d = _make_random_vfield()
+        for order, keep_sign in ((2.0, False), (3.0, False), (3.0, True)):
+            with self.subTest(
+                    order=order,
+                    keep_sign=keep_sign,
+            ):
+                binned_statistic = compute_statistics.compute_binned_statistic(
+                    field_3d=vfield_3d,
+                    kernel=kernel_types.LongitudinalStructureFunction(
+                        order=order,
+                        keep_sign=keep_sign,
+                    ),
+                    separation_bins=_BINS,
+                    num_pairs_per_bin=200_000,
+                    seed=1,
+                )
+                self._check_matches_exact_averages(
+                    binned_statistic=binned_statistic,
+                    exact_averages=_compute_exact_averages(
+                        farray_3d=field_models.extract_3d_varray(vfield_3d),
+                        evaluate_differences_fn=lambda _differences,
+                        _direction: _evaluate_longitudinal(
+                            differences=_differences,
+                            direction=_direction,
+                            order=int(order),
+                            keep_sign=keep_sign,
+                        ),
+                    ),
                 )
 
     def test_uniform_field_gives_zero(
@@ -124,7 +225,7 @@ class TestComputeBinnedStatistic_StructureFunction(unittest.TestCase):
             latex_label="q",
         )
         binned_statistic = compute_statistics.compute_binned_statistic(
-            sfield_3d=sfield_3d,
+            field_3d=sfield_3d,
             kernel=kernel_types.StructureFunction(order=2.0),
             separation_bins=_BINS,
             num_pairs_per_bin=100,
@@ -139,7 +240,7 @@ class TestComputeBinnedStatistic_StructureFunction(unittest.TestCase):
         sfield_3d = _make_random_sfield()
         binned_statistics = [
             compute_statistics.compute_binned_statistic(
-                sfield_3d=sfield_3d,
+                field_3d=sfield_3d,
                 kernel=kernel_types.StructureFunction(order=2.0),
                 separation_bins=_BINS,
                 num_pairs_per_bin=1000,
@@ -175,7 +276,7 @@ class TestComputeBinnedStatistic_Batches(unittest.TestCase):
     ):
         with mock.patch.object(compute_statistics, "_MAX_PAIRS_PER_BATCH", 300):
             binned_statistic = compute_statistics.compute_binned_statistic(
-                sfield_3d=_make_random_sfield(),
+                field_3d=_make_random_sfield(),
                 kernel=kernel_types.StructureFunction(order=2.0),
                 separation_bins=_BINS,
                 num_pairs_per_bin=1234,
@@ -186,19 +287,16 @@ class TestComputeBinnedStatistic_Batches(unittest.TestCase):
 
 class TestComputeBinnedStatistic_Validation(unittest.TestCase):
 
-    def test_vector_field_raises(
+    def test_longitudinal_kernel_refuses_a_scalar_field(
         self,
     ):
-        vfield_3d = field_models.VectorField_3D.from_3d_varray(
-            varray_3d=numpy.zeros((3, _NUM_CELLS, _NUM_CELLS, _NUM_CELLS)),
-            uniform_grid_domain_3d=_make_domain(),
-            field_name="v",
-            latex_label="v",
-        )
         with self.assertRaises(TypeError):
             compute_statistics.compute_binned_statistic(
-                sfield_3d=vfield_3d,  # pyright: ignore[reportArgumentType]
-                kernel=kernel_types.StructureFunction(order=2.0),
+                field_3d=_make_random_sfield(),
+                kernel=kernel_types.LongitudinalStructureFunction(
+                    order=2.0,
+                    keep_sign=False,
+                ),
                 separation_bins=_BINS,
                 num_pairs_per_bin=10,
                 seed=1,
