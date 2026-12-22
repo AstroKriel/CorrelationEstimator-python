@@ -219,7 +219,7 @@ def plot_scalar_wave(
         panel=panel,
         binned_statistic=binned_statistics[0],
         color="dodgerblue",
-        label=r"$S_2[r]$",
+        label=r"$S[r, 2]$",
     )
     plot_measured(
         panel=panel,
@@ -242,7 +242,7 @@ def plot_vector_wave(
     panel.plot(separations, evaluate_solenoidal_wave_longitudinal(phases), color="black", ls="--")
     panel.plot(separations, evaluate_solenoidal_wave_transverse(phases), color="black", ls=":")
     colors = ("dodgerblue", "orangered", "forestgreen")
-    labels = (r"$S_2[r]$", r"$S_{\mathrm{L},2}[r]$", r"$S_{\mathrm{T},2}[r]$")
+    labels = (r"$S[r, 2]$", r"$S_\mathrm{L}[r, 2]$", r"$S_\mathrm{T}[r, 2]$")
     for binned_statistic, color, label in zip(binned_statistics, colors, labels):
         plot_measured(
             panel=panel,
@@ -282,7 +282,7 @@ def plot_sampling_noise(
         marker="o",
         markersize=4,
         ls="",
-        label=r"$S_2[r]$",
+        label=r"$S[r, 2]$",
     )
     panel.plot(
         binned_statistics[1].mean_separations,
@@ -377,17 +377,17 @@ def main() -> None:
     )
     log_values(
         title="Scalar wave",
-        names=["S_2", "R"],
+        names=["S[r, 2]", "R"],
         binned_statistics=scalar_wave_statistics,
     )
     log_values(
         title="Vector wave",
-        names=["S_2", "S_L2", "S_T2"],
+        names=["S[r, 2]", "S_L[r, 2]", "S_T[r, 2]"],
         binned_statistics=vector_wave_statistics,
     )
     log_values(
         title="Gaussian field",
-        names=["S_2", "R"],
+        names=["S[r, 2]", "R"],
         binned_statistics=gaussian_field_statistics,
     )
     save_figure(

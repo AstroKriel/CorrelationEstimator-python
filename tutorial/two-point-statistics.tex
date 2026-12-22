@@ -32,7 +32,7 @@ For $N = 512$ this is $9 \times 10^{15}$ pairs, which would take almost $300$ ye
 
 There is an exact shortcut for some statistics. On a periodic grid, a fast Fourier transform (FFT) gives the average of a product of two fields at every separation at once, and so it gives every statistic that can be expanded into such products. At second order, this is \cref{eqn:second-order:relation}. At fourth order, writing $\varphi$ and $\varphi'$ for the values at the two coordinates, it is
 \begin{align}
-    S_4[r]
+    S[r, 4]
         = 2 \aveAll{\varphi^4}
             - 8 \aveAll{\varphi^3 \, \varphi'}
             + 6 \aveAll{\varphi^2 \, \varphi'^2}
@@ -75,7 +75,7 @@ For a scalar field, $\varphi$, and a vector field, $\mVector{\psi}$, the buildin
 \end{align}
 which depends on both $\mVector{x}$ and $\mVector{r}$. We write $\mAve{\cdot}_\mVolume$ for the average over every coordinate $\mVector{x}$ in the volume, $\aveDir{\cdot}$ for the average over every direction of the separation while $r$ stays constant, and $\aveAll{\cdot}$ for both. The structure function of order $m$ is then
 \begin{align}
-    S_m[r]
+    S[r, m]
         \equiv \aveAll{\mAbs{\delta\varphi}^m}
         \quad \text{or} \quad
         \aveAll{\nbrac{\delta\mVector{\psi}}^m}
@@ -89,7 +89,7 @@ and the autocorrelation function is
         \aveAll{\mVector{\psi}[\mVector{x}] \cdot \mVector{\psi}[\mVector{x} + \mVector{r}]}
         . \label{eqn:kernels:autocorrelation}
 \end{align}
-The two remaining kernels only exist for vector fields, since they use the component of $\delta\mVector{\psi}$ along $\mVectorUnit{r}$ (longitudinal), or one component perpendicular to it (transverse). We define them in \cref{sec:vectors}.
+The two remaining kernels only exist for vector fields, since they use the component of $\delta\mVector{\psi}$ along $\mVectorUnit{r}$ (longitudinal), or one component perpendicular to it (transverse). We define them in \cref{sec:vectors}, and write them as $S_\tL[r, m]$ and $S_\tT[r, m]$; the order is an argument like $r$, whereas a subscript marks which version of the statistic it is.
 
 \begin{Aside}
     Most papers write the order as $p$. Here $m$ is the order, which leaves $p$ for probability densities; in the code it is \texttt{order}.
@@ -107,7 +107,7 @@ A structure function measures how different two values are, whereas an autocorre
 
 Expanding the square in \cref{eqn:kernels:structure-function} for $m = 2$,
 \begin{align}
-    S_2[r]
+    S[r, 2]
         = \aveAll{\varphi[\mVector{x} + \mVector{r}]^2}
             + \aveAll{\varphi[\mVector{x}]^2}
             - 2 \aveAll{\varphi[\mVector{x}] \, \varphi[\mVector{x} + \mVector{r}]}
@@ -115,7 +115,7 @@ Expanding the square in \cref{eqn:kernels:structure-function} for $m = 2$,
 \end{align}
 In a periodic volume, shifting every coordinate by the same $\mVector{r}$ only changes the order in which the values are averaged, so the first two terms are equal, and both are $R[0] = \mAve{\varphi^2}_\mVolume$. The last term is $-2R[r]$, and it then follows that
 \begin{align}
-    S_2[r]
+    S[r, 2]
         = 2 \rbrac{R[0] - R[r]}
         . \label{eqn:second-order:relation}
 \end{align}
@@ -132,20 +132,20 @@ where the cross terms vanish because $\mAve{\varphi}_\mVolume = 0$. \loki does n
 \subsection{Small and large separations}
 \label{sec:second-order:limits}
 
-The two ends of $S_2[r]$ each measure something simple. For separations much smaller than the scale over which a smooth field varies, $\delta\varphi \approx \mVector{r} \cdot \mGrad{\varphi} = r \, \mVectorUnit{r} \cdot \mGrad{\varphi}$, and since the average of $(\mVectorUnit{r} \cdot \mGrad{\varphi})^2$ over all directions is $\nbrac{\mGrad{\varphi}}^2 / 3$,
+The two ends of $S[r, 2]$ each measure something simple. For separations much smaller than the scale over which a smooth field varies, $\delta\varphi \approx \mVector{r} \cdot \mGrad{\varphi} = r \, \mVectorUnit{r} \cdot \mGrad{\varphi}$, and since the average of $(\mVectorUnit{r} \cdot \mGrad{\varphi})^2$ over all directions is $\nbrac{\mGrad{\varphi}}^2 / 3$,
 \begin{align}
-    S_2[r]
+    S[r, 2]
         \approx \frac{r^2}{3} \mAve{\nbrac{\mGrad{\varphi}}^2}_\mVolume
         , \label{eqn:second-order:small}
 \end{align}
 so the small-$r$ end measures $\mAve{\nbrac{\mGrad{\varphi}}^2}_\mVolume$, and scales as $r^2$. For separations over which the two values are no longer correlated, and for a field with zero mean, $R[r] \approx 0$ and
 \begin{align}
-    S_2[r]
+    S[r, 2]
         \approx 2 R[0]
         = 2 \, \sigma[\varphi]^2
         , \label{eqn:second-order:large}
 \end{align}
-where $\sigma[\varphi]$ is the standard deviation of $\varphi$. The large-$r$ end therefore measures the variance, and the separation at which $S_2[r]$ turns from one into the other is the size of the largest structures.
+where $\sigma[\varphi]$ is the standard deviation of $\varphi$. The large-$r$ end therefore measures the variance, and the separation at which $S[r, 2]$ turns from one into the other is the size of the largest structures.
 
 \subsection{Example: a single wave}
 \label{sec:second-order:wave}
@@ -189,16 +189,16 @@ This still depends on the direction of $\mVector{r}$, since along the wavefronts
 
 Applying \cref{identity-eqn:direction-average:cosine} to \cref{eqn:wave:volume-average} gives
 \begin{align}
-    S_2[r]
+    S[r, 2]
         = a^2 \rbrac{1 - \frac{\sin[k r]}{k r}}
         , \label{eqn:wave:structure-function}
 \end{align}
-and since $R[0] = a^2 / 2$, \cref{eqn:second-order:relation} gives $R[r] = (a^2 / 2) \sin[k r] / (k r)$. \Cref{fig:known-fields}(i) shows both on top of the values that \loki measures. At small separations, $\sin[\xi]/\xi \approx 1 - \xi^2/6$, so $S_2[r] \approx a^2 k^2 r^2 / 6$, which is \cref{eqn:second-order:small} with $\mAve{\nbrac{\mGrad{\varphi}}^2}_\mVolume = a^2 k^2 / 2$.
+and since $R[0] = a^2 / 2$, \cref{eqn:second-order:relation} gives $R[r] = (a^2 / 2) \sin[k r] / (k r)$. \Cref{fig:known-fields}(i) shows both on top of the values that \loki measures. At small separations, $\sin[\xi]/\xi \approx 1 - \xi^2/6$, so $S[r, 2] \approx a^2 k^2 r^2 / 6$, which is \cref{eqn:second-order:small} with $\mAve{\nbrac{\mGrad{\varphi}}^2}_\mVolume = a^2 k^2 / 2$.
 
 \begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/known-fields.pdf}
-    \caption{Statistics that \loki measures (points) for three fields where the result is known (lines), with $10^5$ pairs per bin on a $128^3$ grid. (i) A scalar wave, with \cref{eqn:wave:structure-function} and the autocorrelation that follows from it. (ii) A solenoidal vector wave, with \cref{eqn:vector-wave:total,eqn:vector-wave:longitudinal,eqn:vector-wave:transverse}; the smallest separations are a few cells long, where the grid holds too few directions for the lines to apply, and in the first bin $S_{\tL,2} = 0$ cannot be shown on a logarithmic axis (\cref{sec:sampling:separations}). (iii) The standard error on two estimates of the same $S_2[r]$ for a Gaussian random field with a correlation length of three cells, with \cref{eqn:noise:structure-function,eqn:noise:autocorrelation}.}
+    \caption{Statistics that \loki measures (points) for three fields where the result is known (lines), with $10^5$ pairs per bin on a $128^3$ grid. (i) A scalar wave, with \cref{eqn:wave:structure-function} and the autocorrelation that follows from it. (ii) A solenoidal vector wave, with \cref{eqn:vector-wave:total,eqn:vector-wave:longitudinal,eqn:vector-wave:transverse}; the smallest separations are a few cells long, where the grid holds too few directions for the lines to apply, and in the first bin $S_\tL[r, 2] = 0$ cannot be shown on a logarithmic axis (\cref{sec:sampling:separations}). (iii) The standard error on two estimates of the same $S[r, 2]$ for a Gaussian random field with a correlation length of three cells, with \cref{eqn:noise:structure-function,eqn:noise:autocorrelation}.}
     \label{fig:known-fields}
 \end{figure}
 
@@ -207,17 +207,17 @@ and since $R[0] = a^2 / 2$, \cref{eqn:second-order:relation} gives $R[r] = (a^2 
 
 Any periodic field is a sum of waves, and when averaged over the volume, the products of different waves vanish. The second-order structure function of a field is therefore the sum of \cref{eqn:wave:structure-function} over its waves. If $\mSpectrum[k]$ is the power spectrum, defined so that $\int_0^\infty \mSpectrum[k] \, \mdd{k} = \sigma[\varphi]^2$, a wave with amplitude $a$ contributes $a^2 / 2$ to this integral, and so
 \begin{align}
-    S_2[r]
+    S[r, 2]
         = 2 \int_0^\infty \mSpectrum[k] \rbrac{1 - \frac{\sin[k r]}{k r}} \mdd{k}
         . \label{eqn:spectrum:structure-function}
 \end{align}
-The term in brackets is small for $k \ll 1/r$ and close to one for $k \gg 1/r$, so $S_2[r]$ mostly collects the power in structures smaller than $r$. For a power law, $\mSpectrum[k] \propto k^{-\alpha}$, substituting $\xi = k r$ moves all of the dependence on $r$ out of the integral,
+The term in brackets is small for $k \ll 1/r$ and close to one for $k \gg 1/r$, so $S[r, 2]$ mostly collects the power in structures smaller than $r$. For a power law, $\mSpectrum[k] \propto k^{-\alpha}$, substituting $\xi = k r$ moves all of the dependence on $r$ out of the integral,
 \begin{align}
-    S_2[r]
+    S[r, 2]
         \propto r^{\alpha - 1} \int_0^\infty \xi^{-\alpha} \rbrac{1 - \frac{\sin[\xi]}{\xi}} \mdd{\xi}
         . \label{eqn:spectrum:power-law}
 \end{align}
-A spectrum of $k^{-5/3}$ therefore corresponds to $S_2[r] \propto r^{2/3}$. This only holds where the integral is finite. As $\xi \to 0$ the integrand behaves as $\xi^{2 - \alpha}$, which requires $\alpha < 3$, and as $\xi \to \infty$ it behaves as $\xi^{-\alpha}$, which requires $\alpha > 1$. For a steeper spectrum, the largest structures dominate at every separation and $S_2[r] \propto r^2$ whatever $\alpha$ is; for a shallower one, the smallest structures dominate and $S_2[r]$ is flat. In a simulation, the power law also only covers a limited range of $k$, so you should expect the measured slope to approach $\alpha - 1$ rather than match it.
+A spectrum of $k^{-5/3}$ therefore corresponds to $S[r, 2] \propto r^{2/3}$. This only holds where the integral is finite. As $\xi \to 0$ the integrand behaves as $\xi^{2 - \alpha}$, which requires $\alpha < 3$, and as $\xi \to \infty$ it behaves as $\xi^{-\alpha}$, which requires $\alpha > 1$. For a steeper spectrum, the largest structures dominate at every separation and $S[r, 2] \propto r^2$ whatever $\alpha$ is; for a shallower one, the smallest structures dominate and $S[r, 2]$ is flat. In a simulation, the power law also only covers a limited range of $k$, so you should expect the measured slope to approach $\alpha - 1$ rather than match it.
 
 %%%%%%%%%%%%%%%%%%% VECTOR FIELDS %%%%%%%%%%%%%%%%%%%
 
@@ -240,20 +240,20 @@ We split the increment into a part along $\mVectorUnit{r}$ and a part perpendicu
 \end{align}
 The longitudinal structure function is
 \begin{align}
-    S_{\tL,m}[r]
+    S_\tL[r, m]
         \equiv \aveAll{\mAbs{\delta\psi_\tL}^m}
         . \label{eqn:vectors:longitudinal}
 \end{align}
 The perpendicular part is a vector in the plane normal to $\mVectorUnit{r}$, and no direction in this plane is special. The transverse structure function therefore takes one component of it, and averages over which one. If $\phi$ is the angle in the plane between $\delta\mVector{\psi}_\perp$ and the chosen direction, that component is $\nbrac{\delta\mVector{\psi}_\perp} \cos[\phi]$, so
 \begin{align}
-    S_{\tT,m}[r]
+    S_\tT[r, m]
         \equiv \mAve{\mAbs{\cos[\phi]}^m}_\phi \aveAll{\nbrac{\delta\mVector{\psi}_\perp}^m}
         , \label{eqn:vectors:transverse}
 \end{align}
 where $\mAve{\cdot}_\phi$ is an average over a circle. At second order this average is $1/2$. Since the two parts in \cref{eqn:vectors:split} are perpendicular, $\nbrac{\delta\mVector{\psi}}^2 = \delta\psi_\tL^2 + \nbrac{\delta\mVector{\psi}_\perp}^2$, and therefore
 \begin{align}
-    S_2[r]
-        = S_{\tL,2}[r] + 2 \, S_{\tT,2}[r]
+    S[r, 2]
+        = S_\tL[r, 2] + 2 \, S_\tT[r, 2]
         . \label{eqn:vectors:sum}
 \end{align}
 The factor of two counts the two directions across the separation. This holds for every pair on its own, so when \loki measures all three from the same pairs, \cref{eqn:vectors:sum} holds to round-off for any field. There is no counterpart at other orders, where the power of a sum is not the sum of the powers.
@@ -287,25 +287,25 @@ Consider the wave $\mVector{\psi} = \mVector{a} \sin[\mVector{k} \cdot \mVector{
 
 Following the steps of \cref{sec:second-order:wave}, both waves have the same total,
 \begin{align}
-    S_2[r]
+    S[r, 2]
         = a^2 \rbrac{1 - \frac{\sin[\xi]}{\xi}}
         , \label{eqn:vector-wave:total}
 \end{align}
 with $\xi = k r$, so the total alone cannot tell them apart. The longitudinal part can, since it weights each direction by how well $\mVector{a}$ aligns with $\mVectorUnit{r}$,
 \begin{align}
-    S_{\tL,2}[r]
+    S_\tL[r, 2]
         = \aveDir{\rbrac{\mVector{a} \cdot \mVectorUnit{r}}^2 \rbrac{1 - \cos[\xi \mu]}}
         . \label{eqn:vector-wave:weighted}
 \end{align}
 
 If the wave is solenoidal, then only the part of $\mVectorUnit{r}$ perpendicular to $\mVector{k}$ contributes to $\mVector{a} \cdot \mVectorUnit{r}$, and this part has magnitude $(1 - \mu^2)^{1/2}$. Averaging over the angle of $\mVectorUnit{r}$ around $\mVector{k}$ gives a factor of $1/2$, so $(\mVector{a} \cdot \mVectorUnit{r})^2$ averages to $a^2 (1 - \mu^2) / 2$ at each $\mu$. Using \cref{identity-eqn:direction-average:square,identity-eqn:direction-average:weighted}, and then \cref{eqn:vectors:sum} for the transverse part,
 \begin{align}
-    S_{\tL,2}[r]
+    S_\tL[r, 2]
         &= \frac{a^2}{2} \aveDir{\rbrac{1 - \mu^2} \rbrac{1 - \cos[\xi \mu]}}
         = a^2 \rbrac{\frac{1}{3} - g[\xi]}
         , \label{eqn:vector-wave:longitudinal} \\
-    S_{\tT,2}[r]
-        &= \frac{1}{2} \rbrac{S_2[r] - S_{\tL,2}[r]}
+    S_\tT[r, 2]
+        &= \frac{1}{2} \rbrac{S[r, 2] - S_\tL[r, 2]}
         = a^2 \rbrac{\frac{1}{3} - \frac{\sin[\xi]}{2\xi} + \frac{g[\xi]}{2}}
         . \label{eqn:vector-wave:transverse}
 \end{align}
@@ -313,11 +313,11 @@ These are the curves in \cref{fig:known-fields}(ii).
 
 If the wave is instead compressive, then $(\mVector{a} \cdot \mVectorUnit{r})^2 = a^2 \mu^2$, and writing $\mu^2 = 1 - (1 - \mu^2)$ lets us reuse the same averages,
 \begin{align}
-    S_{\tL,2}[r]
+    S_\tL[r, 2]
         &= a^2 \aveDir{\mu^2 \rbrac{1 - \cos[\xi \mu]}}
         = a^2 \rbrac{\frac{1}{3} - \frac{\sin[\xi]}{\xi} + 2 g[\xi]}
         , \label{eqn:vector-wave:compressive-longitudinal} \\
-    S_{\tT,2}[r]
+    S_\tT[r, 2]
         &= a^2 \rbrac{\frac{1}{3} - g[\xi]}
         . \label{eqn:vector-wave:compressive-transverse}
 \end{align}
@@ -334,21 +334,21 @@ The two parts of a solenoidal field are not independent, and one can be predicte
 \end{align}
 so that differentiating \cref{eqn:vector-wave:longitudinal} gives
 \begin{align}
-    S_{\tL,2} + \frac{r}{2} \mddFrac{S_{\tL,2}}{r}
+    S_\tL[r, 2] + \frac{r}{2} \mddFrac{S_\tL[r, 2]}{r}
         = a^2 \rbrac{\frac{1}{3} - g[\xi]} + \frac{a^2}{2} \rbrac{3 \, g[\xi] - \frac{\sin[\xi]}{\xi}}
         = a^2 \rbrac{\frac{1}{3} - \frac{\sin[\xi]}{2\xi} + \frac{g[\xi]}{2}}
         , \label{eqn:relations:solenoidal-steps}
 \end{align}
-which is \cref{eqn:vector-wave:transverse}. So far this is a statement about one wave. To go from one wave to a field, we need two properties: (i) neither $a$ nor $k$ appears in the relation, so every solenoidal wave satisfies the same one, and (ii) the products of different waves vanish when averaged over the volume (both for waves with different wavevectors, and for the sine and cosine of the same one), so $S_{\tL,2}$ and $S_{\tT,2}$ of the field are sums over its waves. Since the relation is linear, it then also holds for these sums, and therefore for any solenoidal field in a periodic box,
+which is \cref{eqn:vector-wave:transverse}. So far this is a statement about one wave. To go from one wave to a field, we need two properties: (i) neither $a$ nor $k$ appears in the relation, so every solenoidal wave satisfies the same one, and (ii) the products of different waves vanish when averaged over the volume (both for waves with different wavevectors, and for the sine and cosine of the same one), so $S_\tL[r, 2]$ and $S_\tT[r, 2]$ of the field are sums over its waves. Since the relation is linear, it then also holds for these sums, and therefore for any solenoidal field in a periodic box,
 \begin{align}
-    S_{\tT,2}
-        = S_{\tL,2} + \frac{r}{2} \mddFrac{S_{\tL,2}}{r}
+    S_\tT[r, 2]
+        = S_\tL[r, 2] + \frac{r}{2} \mddFrac{S_\tL[r, 2]}{r}
         . \label{eqn:relations:solenoidal}
 \end{align}
 The same steps on \cref{eqn:vector-wave:compressive-transverse} give, for any compressive field,
 \begin{align}
-    S_{\tL,2}
-        = S_{\tT,2} + r \, \mddFrac{S_{\tT,2}}{r}
+    S_\tL[r, 2]
+        = S_\tT[r, 2] + r \, \mddFrac{S_\tT[r, 2]}{r}
         . \label{eqn:relations:compressive}
 \end{align}
 
@@ -358,18 +358,18 @@ The same steps on \cref{eqn:vector-wave:compressive-transverse} give, for any co
 
 This gives you a check on real data. A magnetic field is solenoidal, so its two parts should satisfy \cref{eqn:relations:solenoidal} at every separation longer than a few cells. If they do not, check first whether the components were loaded in the wrong order. For a velocity field, a departure from \cref{eqn:relations:solenoidal} instead tells you that part of the flow is compressive.
 
-Where the field follows a power law, $S_{\tL,2} \propto r^{\alpha - 1}$, the derivative turns into a number, and
+Where the field follows a power law, $S_\tL[r, 2] \propto r^{\alpha - 1}$, the derivative turns into a number, and
 \begin{align}
-    \frac{S_{\tT,2}}{S_{\tL,2}}
+    \frac{S_\tT[r, 2]}{S_\tL[r, 2]}
         = \frac{\alpha + 1}{2}
         \quad \text{(solenoidal)}
     \qquad \text{and} \qquad
-    \frac{S_{\tL,2}}{S_{\tT,2}}
+    \frac{S_\tL[r, 2]}{S_\tT[r, 2]}
         = \alpha
         \quad \text{(compressive)}
         . \label{eqn:relations:ratios}
 \end{align}
-For a solenoidal field with a $k^{-5/3}$ spectrum, the ratio is $4/3$. Where the field is smooth, $S_{\tL,2} \propto r^2$ and the same steps give ratios of $2$ and $3$.
+For a solenoidal field with a $k^{-5/3}$ spectrum, the ratio is $4/3$. Where the field is smooth, $S_\tL[r, 2] \propto r^2$ and the same steps give ratios of $2$ and $3$.
 
 %%%%%%%%%%%%%%%%%%% OTHER ORDERS %%%%%%%%%%%%%%%%%%%
 
@@ -381,13 +381,13 @@ By \cref{eqn:spectrum:structure-function}, the second order contains the same in
 \subsection{What a Gaussian field gives}
 \label{sec:orders:gaussian}
 
-The natural reference is a Gaussian random field, where $\delta\varphi$ is also Gaussian, with zero mean and variance $S_2[r]$. \Cref{identity:gaussian-moments} with $n = 1$ then gives every order in terms of the second,
+The natural reference is a Gaussian random field, where $\delta\varphi$ is also Gaussian, with zero mean and variance $S[r, 2]$. \Cref{identity:gaussian-moments} with $n = 1$ then gives every order in terms of the second,
 \begin{align}
-    \frac{S_m[r]}{S_2[r]^{m/2}}
+    \frac{S[r, m]}{S[r, 2]^{m/2}}
         = \frac{2^{m/2}}{\sqrt{\pi}} \, \Gamma\sbrac{\frac{m + 1}{2}}
         , \label{eqn:orders:gaussian}
 \end{align}
-which is $3$ for $m = 4$, and $15$ for $m = 6$, at every separation. This assumes that the field is statistically isotropic; if it is not, then the variance also depends on direction, and averaging over directions raises these ratios. In turbulence, these ratios instead grow towards small $r$, which is known as intermittency; relative to the typical difference, strong differences become more common on smaller scales. The same expression holds for $S_{\tL,m}$ and $S_{\tT,m}$, since each is built from a single component.
+which is $3$ for $m = 4$, and $15$ for $m = 6$, at every separation. This assumes that the field is statistically isotropic; if it is not, then the variance also depends on direction, and averaging over directions raises these ratios. In turbulence, these ratios instead grow towards small $r$, which is known as intermittency; relative to the typical difference, strong differences become more common on smaller scales. The same expression holds for $S_\tL[r, m]$ and $S_\tT[r, m]$, since each is built from a single component.
 
 \subsection{Keeping the sign}
 \label{sec:orders:sign}
@@ -467,10 +467,10 @@ For a structure function of order $m$, $K^2$ is the kernel of order $2m$. The er
 \subsection{Choosing between the structure function and the autocorrelation}
 \label{sec:sampling:choice}
 
-By \cref{eqn:second-order:relation}, you could measure $R[r]$ and convert it to $S_2[r]$, or the other way around. The two routes agree on average but not in their noise. For a Gaussian field, $\delta\varphi$ has variance $S_2$, and \cref{eqn:sampling:relative,eqn:sampling:gaussian-ratio} with $n = 1$ and $m = 2$ give
+By \cref{eqn:second-order:relation}, you could measure $R[r]$ and convert it to $S[r, 2]$, or the other way around. The two routes agree on average but not in their noise. For a Gaussian field, $\delta\varphi$ has variance $S[r, 2]$, and \cref{eqn:sampling:relative,eqn:sampling:gaussian-ratio} with $n = 1$ and $m = 2$ give
 \begin{align}
     \sigma\sbrac{\avePairs{\rbrac{\delta\varphi}^2}}
-        = \sqrt{\frac{2}{\npairs}} \; S_2[r]
+        = \sqrt{\frac{2}{\npairs}} \; S[r, 2]
         = 2 \, \sqrt{\frac{2}{\npairs}} \rbrac{\sigma[\varphi]^2 - R[r]}
         . \label{eqn:noise:structure-function}
 \end{align}
@@ -514,7 +514,7 @@ so \loki draws $r^3$ uniformly, takes the cube root, and picks a random directio
 Two consequences are worth remembering:
 \begin{itemize}
     \item A bin holds a range of separations, and more of them near its upper edge. Plot against \texttt{mean\_separations}, and not against the centre of the bin.
-    \item At separations of a few cells, only a handful of directions exist. At exactly one cell there are six, all along the axes. For a solenoidal wave along $x_0$ this gives $S_{\tL,2} = 0$, where \cref{eqn:vector-wave:longitudinal} gives $S_2 / 5$. Drawing more pairs does not help, since this is what the exact average over the grid gives as well. \Cref{sec:limits:grid} shows how large this effect is in practice.
+    \item At separations of a few cells, only a handful of directions exist. At exactly one cell there are six, all along the axes. For a solenoidal wave along $x_0$ this gives $S_\tL[r, 2] = 0$, where \cref{eqn:vector-wave:longitudinal} gives $S[r, 2] / 5$. Drawing more pairs does not help, since this is what the exact average over the grid gives as well. \Cref{sec:limits:grid} shows how large this effect is in practice.
 \end{itemize}
 The largest separation is $L/2$, where $L$ is the shortest side of the box. Beyond this, the periodic copy of a coordinate on the other side can be closer than the coordinate itself.
 
@@ -556,18 +556,18 @@ If we drew both cells of every pair uniformly from the grid, almost all pairs wo
 
 It follows that the number of pairs in a bin says nothing about how common its separations are. If you merge two bins afterwards, weight them by the number of separations that each holds on the grid, which is close to proportional to their volume, and not by \texttt{num\_pairs}.
 
-Bins that are evenly spaced in $\ln[r]$ suit power laws, but each one averages over a range of $r$. Let the edges of a bin be $r_\mathrm{min}$ and $q \, r_\mathrm{min}$. If $S_m[r] \propto r^\zeta$ within it, then with $p[r] \propto r^2$ the average over the bin is
+Bins that are evenly spaced in $\ln[r]$ suit power laws, but each one averages over a range of $r$. Let the edges of a bin be $r_\mathrm{min}$ and $q \, r_\mathrm{min}$. If $S[r, m] \propto r^\zeta$ within it, then with $p[r] \propto r^2$ the average over the bin is
 \begin{align}
-    \frac{\int S_m[r] \, r^2 \, \mdd{r}}{\int r^2 \, \mdd{r}}
+    \frac{\int S[r, m] \, r^2 \, \mdd{r}}{\int r^2 \, \mdd{r}}
         \propto r_\mathrm{min}^\zeta \, \frac{3}{3 + \zeta} \, \frac{q^{3 + \zeta} - 1}{q^3 - 1}
         . \label{eqn:design:bin-average}
 \end{align}
-The factor after $r_\mathrm{min}^\zeta$ is the same for every bin, so a slope measured across bins is not affected. The amplitude is; relative to $S_m$ at the mean separation, with $q = 1.6$, it is $0.2\,\%$ too low for $\zeta = 2/3$, $1.5\,\%$ too high for $\zeta = 2$, and $9\,\%$ too high for $\zeta = 4$. This matters for high orders on scales where the field is smooth. Narrower bins reduce it, until near the grid scale they become too narrow to hold any separation, and \loki refuses them.
+The factor after $r_\mathrm{min}^\zeta$ is the same for every bin, so a slope measured across bins is not affected. The amplitude is; relative to $S[r, m]$ at the mean separation, with $q = 1.6$, it is $0.2\,\%$ too low for $\zeta = 2/3$, $1.5\,\%$ too high for $\zeta = 2$, and $9\,\%$ too high for $\zeta = 4$. This matters for high orders on scales where the field is smooth. Narrower bins reduce it, until near the grid scale they become too narrow to hold any separation, and \loki refuses them.
 
 \subsection{Independent pairs}
 \label{sec:design:independent}
 
-You could reuse each base cell for many separations, or step through the grid in a regular pattern, and get more pairs for less work. Such pairs share values, so their variances no longer add, and \cref{eqn:sampling:variance} would underestimate the error. \loki draws every pair independently, so that the error bar can be trusted without knowing anything about how the field is correlated. The errors of different bins are also independent of one another, which is what a least-squares fit to $S_m[r]$ assumes.
+You could reuse each base cell for many separations, or step through the grid in a regular pattern, and get more pairs for less work. Such pairs share values, so their variances no longer add, and \cref{eqn:sampling:variance} would underestimate the error. \loki draws every pair independently, so that the error bar can be trusted without knowing anything about how the field is correlated. The errors of different bins are also independent of one another, which is what a least-squares fit to $S[r, m]$ assumes.
 
 There are two costs. Reading cells in random order is slower than reading them in sequence, and needs the whole field in memory. And because pairs are drawn with replacement, the error does not reach zero once $\npairs$ exceeds the number of pairs that exist; on a very small grid, summing over every pair is both exact and faster.
 
@@ -576,13 +576,13 @@ In practice the cost is small. On a $576^3$ snapshot, $10^6$ pairs in each of $1
 \subsection{Kernels that share their pairs}
 \label{sec:design:shared}
 
-Several kernels can be evaluated on the same pairs, with \texttt{compute\_binned\_statistics}. This saves time, and it is also why \cref{eqn:vectors:sum} holds to round-off. The errors of the statistics are then correlated, so you cannot add them in quadrature when you combine two of them. Take the ratio $S_4 / S_2^2$ of a Gaussian field. To leading order in the errors, the relative variance of the ratio is
+Several kernels can be evaluated on the same pairs, with \texttt{compute\_binned\_statistics}. This saves time, and it is also why \cref{eqn:vectors:sum} holds to round-off. The errors of the statistics are then correlated, so you cannot add them in quadrature when you combine two of them. Take the ratio $S[r, 4] / S[r, 2]^2$ of a Gaussian field. To leading order in the errors, the relative variance of the ratio is
 \begin{align}
-    \sigma\sbrac{\ln\sbrac{\frac{S_4}{S_2^2}}}^2
+    \sigma\sbrac{\ln\sbrac{\frac{S[r, 4]}{S[r, 2]^2}}}^2
         &= \frac{1}{\npairs} \rbrac{
-            \frac{\sigma\sbrac{\delta\varphi^4}^2}{S_4^2}
-            + 4 \, \frac{\sigma\sbrac{\delta\varphi^2}^2}{S_2^2}
-            - 4 \, \rbrac{\frac{S_6}{S_4 \, S_2} - 1}
+            \frac{\sigma\sbrac{\delta\varphi^4}^2}{S[r, 4]^2}
+            + 4 \, \frac{\sigma\sbrac{\delta\varphi^2}^2}{S[r, 2]^2}
+            - 4 \, \rbrac{\frac{S[r, 6]}{S[r, 4] \, S[r, 2]} - 1}
         } \notag \\
         &= \frac{1}{\npairs} \rbrac{\frac{32}{3} + 8 - 16}
         = \frac{8}{3 \, \npairs}
@@ -605,7 +605,7 @@ The error bar answers one question: how far is this estimate from the average ov
 \subsection{Near the grid scale}
 \label{sec:limits:grid}
 
-For a few cells, only a handful of directions exist (\cref{sec:sampling:separations}). On a $576^3$ snapshot of Mach $10$ turbulence with $10^6$ pairs per bin, compared with the exact average over every direction, $S_{\tL,2}$ of the velocity is off by $-9.2\,\%$ at $1.3$ cells, $+5.3\,\%$ at $2.2$, $-3.2\,\%$ at $3.4$, and $-0.4\,\%$ at $5.5$. The first of these is $22$ standard errors. The total $S_2$ agrees within one standard error in the same bins, since it uses all of $\delta\mVector{\psi}$, whatever its direction relative to $\mVectorUnit{r}$. More pairs only make the error bar smaller around the wrong value.
+For a few cells, only a handful of directions exist (\cref{sec:sampling:separations}). On a $576^3$ snapshot of Mach $10$ turbulence with $10^6$ pairs per bin, compared with the exact average over every direction, $S_\tL[r, 2]$ of the velocity is off by $-9.2\,\%$ at $1.3$ cells, $+5.3\,\%$ at $2.2$, $-3.2\,\%$ at $3.4$, and $-0.4\,\%$ at $5.5$. The first of these is $22$ standard errors. The total $S[r, 2]$ agrees within one standard error in the same bins, since it uses all of $\delta\mVector{\psi}$, whatever its direction relative to $\mVectorUnit{r}$. More pairs only make the error bar smaller around the wrong value.
 
 There is also a limit that has nothing to do with \loki. Numerical dissipation smooths a simulated field over several cells, so on these scales the statistic describes the scheme as much as the flow.
 
@@ -618,7 +618,7 @@ The error bar is estimated from the same pairs as the average, and for order $m$
 
 \begin{table}[h]
     \centering
-    \caption{Can the error bar be trusted? $S_m[r]$ of the velocity in a $576^3$ snapshot of Mach $10$ turbulence, with $10^5$ pairs per bin and $20$ seeds. For each order: the scatter between seeds over the mean error bar (ratio), the largest error bar over the smallest (spread), and the percentage of seeds in which \loki warns (flag).}
+    \caption{Can the error bar be trusted? $S[r, m]$ of the velocity in a $576^3$ snapshot of Mach $10$ turbulence, with $10^5$ pairs per bin and $20$ seeds. For each order: the scatter between seeds over the mean error bar (ratio), the largest error bar over the smallest (spread), and the percentage of seeds in which \loki warns (flag).}
     \label{table:tails}
     \begin{tabular}{r rrr rrr rrr}
         \toprule
@@ -644,12 +644,12 @@ The error bar shrinks as $\npairs^{-1/2}$ for as long as you keep drawing, but t
 
 \Cref{fig:blind-spots}(i) separates the two for $32$ Gaussian random fields that share a $k^{-5/3}$ spectrum. The sampling error is $\sqrt{2 / \npairs}$ at every separation, as in \cref{eqn:noise:structure-function}. The scatter between fields instead grows from below $1\,\%$ at the smallest separations to $14\,\%$ at the largest. At $r = 0.4 L$, $10^4$ pairs already have an error ten times smaller than this scatter, and going to $10^6$ pairs would add nothing to what you know about the flow.
 
-An immediate consequence is that pairs are cheap and snapshots are not. Once the error bar is well below the scatter between snapshots, spend the effort on more snapshots, separated by at least a correlation time. For a statement about the flow, the error bar to quote is then the scatter between them, divided by the square root of the number of independent snapshots. Unlike the sampling errors, it is correlated between bins, since one large structure changes $S_m[r]$ over a wide range of $r$; a fit across bins should account for this, for example by fitting each snapshot separately.
+An immediate consequence is that pairs are cheap and snapshots are not. Once the error bar is well below the scatter between snapshots, spend the effort on more snapshots, separated by at least a correlation time. For a statement about the flow, the error bar to quote is then the scatter between them, divided by the square root of the number of independent snapshots. Unlike the sampling errors, it is correlated between bins, since one large structure changes $S[r, m]$ over a wide range of $r$; a fit across bins should account for this, for example by fitting each snapshot separately.
 
 \begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/blind-spots.pdf}
-    \caption{Three things that a measurement does not show on its own, on $128^3$ grids. (i) The error bar on $S_2[r]$ for one Gaussian random field, relative to its value, against the scatter between $32$ fields that share a $k^{-5/3}$ spectrum, each measured with $10^5$ pairs per bin. (ii) The ratio $S_4 / S_2^2$ of a field with rare, strong peaks, and of the same field after its phases are scrambled, with the Gaussian value of $3$ (line). The two fields have the same spectrum, and so the same $S_2[r]$. (iii) A field with structures that are elongated along $x_2$, with $S_2[r]$ over every pair separated along $x_2$ (dashed) and along $x_0$ (solid), and the average over directions that \loki returns.}
+    \caption{Three things that a measurement does not show on its own, on $128^3$ grids. (i) The error bar on $S[r, 2]$ for one Gaussian random field, relative to its value, against the scatter between $32$ fields that share a $k^{-5/3}$ spectrum, each measured with $10^5$ pairs per bin. (ii) The ratio $S[r, 4] / S[r, 2]^2$ of a field with rare, strong peaks, and of the same field after its phases are scrambled, with the Gaussian value of $3$ (line). The two fields have the same spectrum, and so the same $S[r, 2]$. (iii) A field with structures that are elongated along $x_2$, with $S[r, 2]$ over every pair separated along $x_2$ (dashed) and along $x_0$ (solid), and the average over directions that \loki returns.}
     \label{fig:blind-spots}
 \end{figure}
 
@@ -658,8 +658,8 @@ An immediate consequence is that pairs are cheap and snapshots are not. Once the
 
 Some mistakes give a smooth, plausible curve with small error bars:
 \begin{itemize}
-    \item \textbf{The mean was not subtracted.} $S_m$ is unaffected, but $R[r]$ is offset and noisier (\cref{sec:second-order:relation,sec:sampling:choice}).
-    \item \textbf{The components are in the wrong order.} The total $S_2$ is unaffected, but the longitudinal and transverse parts are wrong. For a magnetic field, \cref{eqn:relations:solenoidal} catches this.
+    \item \textbf{The mean was not subtracted.} $S[r, m]$ is unaffected, but $R[r]$ is offset and noisier (\cref{sec:second-order:relation,sec:sampling:choice}).
+    \item \textbf{The components are in the wrong order.} The total $S[r, 2]$ is unaffected, but the longitudinal and transverse parts are wrong. For a magnetic field, \cref{eqn:relations:solenoidal} catches this.
     \item \textbf{The data is not periodic.} \loki asks you to declare the domain periodic, but cannot tell whether the field is. Pairs that cross a face then compare unrelated values. A sub-volume cut out of a periodic box has this problem.
 \end{itemize}
 
@@ -673,28 +673,28 @@ Even with every pair and every snapshot, a two-point statistic keeps only part o
 \subsection{Second order is the spectrum, seen differently}
 \label{sec:scope:spectrum}
 
-By \cref{eqn:spectrum:structure-function}, $S_2[r]$ follows from $\mSpectrum[k]$, so the two can never disagree about the physics. $S_2[r]$ is not a cleaner version of the spectrum either: at each $r$ it mixes the power in structures smaller than $r$ with the gradients of larger ones, so features in $\mSpectrum[k]$, such as a break, appear smeared out over a range of $r$. What it offers instead is a quantity in real space, which splits naturally into longitudinal and transverse parts, and which extends to data without a grid.
+By \cref{eqn:spectrum:structure-function}, $S[r, 2]$ follows from $\mSpectrum[k]$, so the two can never disagree about the physics. $S[r, 2]$ is not a cleaner version of the spectrum either: at each $r$ it mixes the power in structures smaller than $r$ with the gradients of larger ones, so features in $\mSpectrum[k]$, such as a break, appear smeared out over a range of $r$. What it offers instead is a quantity in real space, which splits naturally into longitudinal and transverse parts, and which extends to data without a grid.
 
-It also saturates. For a spectrum steeper than $k^{-3}$, $S_2[r] \propto r^2$ for any slope (\cref{sec:second-order:spectrum}), so a measured slope of $2$ tells you that the field is smooth on that scale, and nothing more about its spectrum.
+It also saturates. For a spectrum steeper than $k^{-3}$, $S[r, 2] \propto r^2$ for any slope (\cref{sec:second-order:spectrum}), so a measured slope of $2$ tells you that the field is smooth on that scale, and nothing more about its spectrum.
 
 \subsection{What the other orders add}
 \label{sec:scope:phases}
 
-The spectrum holds the amplitude of each wave, and not how the phases of different waves line up. Shocks, sheets, and filaments are made by this alignment. \Cref{fig:blind-spots}(ii) shows a field with rare, strong peaks before and after its phases are replaced by random ones; $S_2[r]$ is the same, whereas $S_4 / S_2^2$ goes from between $25$ and $84$ to the Gaussian value of $3$.
+The spectrum holds the amplitude of each wave, and not how the phases of different waves line up. Shocks, sheets, and filaments are made by this alignment. \Cref{fig:blind-spots}(ii) shows a field with rare, strong peaks before and after its phases are replaced by random ones; $S[r, 2]$ is the same, whereas $S[r, 4] / S[r, 2]^2$ goes from between $25$ and $84$ to the Gaussian value of $3$.
 
-The higher orders therefore tell you that strong differences are more common than in a Gaussian field, and on which scales. They do not by themselves tell you what makes them. Sheets and filaments can give the same $S_m[r]$, and telling them apart needs either more points or a look at the field.
+The higher orders therefore tell you that strong differences are more common than in a Gaussian field, and on which scales. They do not by themselves tell you what makes them. Sheets and filaments can give the same $S[r, m]$, and telling them apart needs either more points or a look at the field.
 
 \subsection{Direction and anisotropy}
 \label{sec:scope:anisotropy}
 
-\Cref{fig:blind-spots}(iii) shows a field whose structures are elongated along $x_2$. $S_2[r]$ is between about four and eight times larger across them than along them, while \loki returns a single curve between the two, close to the one across, since most directions are nearly perpendicular to any given axis. This is the correct average over directions, but nothing in it shows that the field is anisotropic. This matters most for a flow with a strong background magnetic field.
+\Cref{fig:blind-spots}(iii) shows a field whose structures are elongated along $x_2$. $S[r, 2]$ is between about four and eight times larger across them than along them, while \loki returns a single curve between the two, close to the one across, since most directions are nearly perpendicular to any given axis. This is the correct average over directions, but nothing in it shows that the field is anisotropic. This matters most for a flow with a strong background magnetic field.
 
 The longitudinal and transverse parts do not help here, since both refer to $\mVectorUnit{r}$ and not to a direction in the box.
 
 \subsection{Compressive and solenoidal parts}
 \label{sec:scope:compressive}
 
-\Cref{eqn:relations:solenoidal} is a test, and not a decomposition. If a velocity field departs from it, then part of the flow is compressive; the size of the departure at a given $r$ does not directly give the compressive fraction of the energy, since both parts contribute to $S_{\tL,2}$ and $S_{\tT,2}$ at every separation. If you need the fraction, project the field in Fourier space.
+\Cref{eqn:relations:solenoidal} is a test, and not a decomposition. If a velocity field departs from it, then part of the flow is compressive; the size of the departure at a given $r$ does not directly give the compressive fraction of the energy, since both parts contribute to $S_\tL[r, 2]$ and $S_\tT[r, 2]$ at every separation. If you need the fraction, project the field in Fourier space.
 
 \subsection{Several fields at once}
 \label{sec:scope:fields}
@@ -724,10 +724,10 @@ uv run tutorial/measure_blind_spots.py
 Each exercise changes one line at the top of a script: the first three in \texttt{measure\_known\_fields.py}, and the last in \texttt{measure\_blind\_spots.py}. Undo the change after each one, and check that the figure returns to the one shown here.
 
 \begin{enumerate}
-    \item \textbf{Add a background.} Set \texttt{SCALAR\_BACKGROUND = 1.0}. You should see $S_2$ of the scalar wave stay the same in every digit, and $R$ rise by one, as in \cref{eqn:second-order:background}, to within its error bars. In the smallest bin, the error bar on $R$ also becomes four times larger. In panel (i), the measured $R$ now sits above its dashed line.
-    \item \textbf{Turn the solenoidal wave into a compressive one.} Set \texttt{VECTOR\_WAVE\_COMP\_INDEX = 0}, which points $\mVector{a}$ along $\mVector{k}$. You should see that the total does not change at all, while the longitudinal and transverse parts leave their lines in panel (ii). At $r = 0.122$, $S_{\tL,2}$ goes from $0.146$ to $0.381$, and $S_{\tT,2}$ now takes the value $0.146$, as \cref{eqn:vector-wave:compressive-transverse} predicts. This is also what loading the components in the wrong order would look like.
+    \item \textbf{Add a background.} Set \texttt{SCALAR\_BACKGROUND = 1.0}. You should see $S[r, 2]$ of the scalar wave stay the same in every digit, and $R$ rise by one, as in \cref{eqn:second-order:background}, to within its error bars. In the smallest bin, the error bar on $R$ also becomes four times larger. In panel (i), the measured $R$ now sits above its dashed line.
+    \item \textbf{Turn the solenoidal wave into a compressive one.} Set \texttt{VECTOR\_WAVE\_COMP\_INDEX = 0}, which points $\mVector{a}$ along $\mVector{k}$. You should see that the total does not change at all, while the longitudinal and transverse parts leave their lines in panel (ii). At $r = 0.122$, $S_\tL[r, 2]$ goes from $0.146$ to $0.381$, and $S_\tT[r, 2]$ now takes the value $0.146$, as \cref{eqn:vector-wave:compressive-transverse} predicts. This is also what loading the components in the wrong order would look like.
     \item \textbf{Draw fewer pairs.} Set \texttt{NUM\_PAIRS\_PER\_BIN = 1\_000}. You should see every error bar grow by about $\sqrt{100} = 10$, as in \cref{eqn:sampling:variance}, and the points scatter around the lines by about their error bars.
-    \item \textbf{Fill the box with small structures.} Set \texttt{SPECTRUM\_EXPONENT = 0.0}, which moves power from large structures to small ones. You should see the sampling errors in panel (i) of \cref{fig:blind-spots} stay where they are, while the scatter between fields at the largest separation drops from $14\,\%$ to $0.6\,\%$, which is close to the sampling error of the $10^5$ pairs it was measured with. The box now holds many independent structures of every size that matters, so one snapshot is enough for $S_2[r]$.
+    \item \textbf{Fill the box with small structures.} Set \texttt{SPECTRUM\_EXPONENT = 0.0}, which moves power from large structures to small ones. You should see the sampling errors in panel (i) of \cref{fig:blind-spots} stay where they are, while the scatter between fields at the largest separation drops from $14\,\%$ to $0.6\,\%$, which is close to the sampling error of the $10^5$ pairs it was measured with. The box now holds many independent structures of every size that matters, so one snapshot is enough for $S[r, 2]$.
 \end{enumerate}
 
 %%%%%%%%%%%%%%%%%%% SUMMARY %%%%%%%%%%%%%%%%%%%
@@ -766,7 +766,7 @@ You can now predict what each kernel returns for a wave, tell a sampling error f
     \centering
     \caption{Symbols used in this tutorial, and their names in the code.}
     \label{table:symbols}
-    \begin{tabular}{l p{0.48\textwidth} l}
+    \begin{tabular}{l p{0.45\textwidth} l}
         \toprule
         Symbol & Description & In the code \\
         \midrule
@@ -776,8 +776,8 @@ You can now predict what each kernel returns for a wave, tell a sampling error f
         $\delta\varphi$, $\delta\mVector{\psi}$ & increment between the two coordinates & \texttt{differences} \\
         $K$ & kernel, one value per pair & \texttt{Kernel.evaluate} \\
         $m$ & order of a structure function & \texttt{order} \\
-        $S_m$ & structure function & \texttt{StructureFunction} \\
-        $S_{\tL,m}$, $S_{\tT,m}$ & longitudinal and transverse structure functions & \texttt{Longitudinal...}, \texttt{Transverse...} \\
+        $S[r, m]$ & structure function & \texttt{StructureFunction} \\
+        $S_\tL[r, m]$, $S_\tT[r, m]$ & longitudinal and transverse structure functions & \texttt{Longitudinal...}, \texttt{Transverse...} \\
         $R$ & autocorrelation function & \texttt{Autocorrelation} \\
         $\mAve{\mAbs{\cos[\phi]}^m}_\phi$ & average over a circle & \texttt{component\_factor} \\
         $\npairs$ & number of pairs drawn in each bin & \texttt{num\_pairs\_per\_bin} \\
@@ -788,7 +788,7 @@ You can now predict what each kernel returns for a wave, tell a sampling error f
         $\mVector{k}$, $k$, $a$ & wavevector, its magnitude, and the amplitude of a wave & \\
         $\xi$, $\mu$ & $k r$, and the cosine of the angle between $\mVector{k}$ and $\mVector{r}$ & \\
         $\mSpectrum[k]$, $\alpha$ & power spectrum, and its slope in $\mSpectrum \propto k^{-\alpha}$ & \\
-        $\zeta$, $q$ & slope in $S_m \propto r^\zeta$, and the ratio of the edges of a bin & \\
+        $\zeta$, $q$ & slope in $S[r, m] \propto r^\zeta$, and the ratio of the edges of a bin & \\
         $N$, $L$ & number of cells along an axis, and the shortest side of the box & \\
         \bottomrule
     \end{tabular}
