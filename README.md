@@ -56,6 +56,27 @@ kernel_types.LongitudinalStructureFunction(order=3.0, keep_sign=True)
 
 `keep_sign` only matters for odd orders: `True` lets positive and negative differences cancel, and `False` takes their absolute value.
 
+To compute several statistics of one field, pass their kernels together. The pairs are then drawn once and shared, which gives the same values as separate runs in less time:
+
+```python
+binned_statistics = compute_statistics.compute_binned_statistics(
+    field_3d=sfield_3d,
+    kernels=[
+        kernel_types.StructureFunction(order=2.0),
+        kernel_types.StructureFunction(order=4.0),
+    ],
+    separation_bins=separation_bin_types.create_log_separation_bins(
+        min_separation=1 / 64,
+        max_separation=1 / 2,
+        num_bins=10,
+    ),
+    num_pairs_per_bin=100_000,
+    seed=1,
+)
+```
+
+> **Note:** statistics that share their pairs also share their sampling noise, so their errors are not independent.
+
 Separations stop at half the shortest side of the box, because the domain is periodic. Bins that are too narrow to hold any separation between two cells are refused.
 
 > **Note:** within a few cells, only a handful of directions exist on the grid, so a longitudinal structure function differs there from its average over every direction.
