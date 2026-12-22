@@ -266,7 +266,10 @@ class TestSineWaveStructureFunction:
 ##
 
 if __name__ == "__main__":
-    style_figure.set_figure_params()
+    ## plain text, so that the figure does not need LaTeX
+    style_figure.set_figure_params(
+        figure_params=style_figure.FigureParams(latex_params=style_figure.LatexParams(use_tex=False)),
+    )
     test = TestSineWaveStructureFunction()
     test.run()
 
