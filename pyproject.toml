@@ -14,8 +14,10 @@ dependencies = [
     "numpy>=2.3.2",
 ]
 
-## editable while loki is young; pin to a git commit once it settles
+## jormi is editable while loki is young; pin it to a git commit once loki settles
+## huginn is pinned to the commit that jormi uses
 [tool.uv.sources]
+huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "03b5b1a4bbee4771d985cd5d5de55309b5e18615" }
 jormi = { path = "../jormi", editable = true }
 
 ##
@@ -38,6 +40,8 @@ sources = ["src"]
 [dependency-groups]
 dev = [
     "basedpyright>=1.0",
+    "huginn",
+    "matplotlib>=3.11",
     "pytest>=9.0.2",
 ]
 
