@@ -101,6 +101,14 @@ Separations stop at half the shortest side of the box, because the domain is per
 
 At high orders, or with few pairs, a handful of extreme pairs can hold most of the variance in a bin. Its error bar then depends on whether those pairs were drawn, and can be far too small. `loki` logs a warning when one pair holds more than 10 % of the variance of a bin; `binned_statistic.find_dominated_bins()` returns a mask of those bins, and `verbose=False` silences the warning.
 
+## Understanding the maths
+
+[`tutorial/two-point-statistics.pdf`](./tutorial/two-point-statistics.pdf) derives what each kernel measures, how the kernels relate to one another, and how many pairs you need, with exercises to run. This remakes its figure:
+
+```bash
+uv run tutorial/measure_known_fields.py
+```
+
 ## Running the tests
 
 ```bash
