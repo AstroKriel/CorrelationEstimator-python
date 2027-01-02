@@ -18,7 +18,7 @@ dependencies = [
 ## huginn is pinned to the commit that jormi uses
 [tool.uv.sources]
 huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "03b5b1a4bbee4771d985cd5d5de55309b5e18615" }
-jormi = { git = "https://github.com/AstroKriel/PythonHelpers.git", rev = "3fd7cc94dcefdb6e2ad649f304028d057283d3c3" }
+jormi = { git = "https://github.com/AstroKriel/PythonToolkit.git", rev = "3fd7cc94dcefdb6e2ad649f304028d057283d3c3" }
 
 ##
 ## === BUILD SYSTEM
