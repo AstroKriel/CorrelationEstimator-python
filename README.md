@@ -1,6 +1,6 @@
 # CorrelationEstimator-python (`loki`; trickster brother of Thor)
 
-`loki` computes correlation statistics of a field by sampling sets of points, so the cost depends on how many sets you draw and not on the resolution of the field. It takes [jormi](https://github.com/AstroKriel/PythonHelpers) fields as input. So far it computes structure functions and autocorrelation functions of scalar and vector fields on periodic 3D uniform grids, from pairs of points; sets of more points will follow. It is the Python pilot for `thor`, the Julia version.
+`loki` computes correlation statistics of a field by sampling sets of points, so the cost depends on how many sets you draw and not on the resolution of the field. It takes [jormi](https://github.com/AstroKriel/PythonToolkit) fields as input. So far it computes structure functions and autocorrelation functions of scalar and vector fields on periodic 3D uniform grids, from pairs of points; sets of more points will follow. It is the Python pilot for `thor`, the Julia version.
 
 ## Getting set up
 
